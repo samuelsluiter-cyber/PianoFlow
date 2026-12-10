@@ -50,11 +50,19 @@ PianoFlow parses any `.mid` file and engraves publication-style piano sheet musi
 
 ## Download & Install
 
+### Option 1: Homebrew (Recommended)
+
+```zsh
+brew install --cask samuelsluiter-cyber/tap/pianoflow
+```
+
+### Option 2: Direct Download
+
 1. Download **`PianoFlow-1.0.0-macOS-arm64.zip`** from [**GitHub Releases**](https://github.com/samuelsluiter-cyber/PianoFlow/releases/latest).
 2. Unzip and move **`PianoFlow.app`** to `/Applications` or `~/Applications`.
 3. Because the release build is ad-hoc signed, clear the macOS quarantine attribute once if Gatekeeper prompts:
    ```zsh
-   xattr -cr ~/Applications/PianoFlow.app
+   xattr -cr /Applications/PianoFlow.app   # or ~/Applications/PianoFlow.app
    ```
 
 ---
