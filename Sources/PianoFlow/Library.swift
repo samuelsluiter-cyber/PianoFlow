@@ -24,11 +24,11 @@ struct SongEntry: Codable, Identifiable, Hashable {
     var mastery: (label: String, level: Int) {
         let acc = bestAccuracy ?? 0
         let tempo = bestTempo ?? 0
-        if plays == 0 { return ("Neu", 0) }
-        if acc >= 0.95 && tempo >= 1.0 { return ("Gemeistert", 4) }
-        if acc >= 0.9 && tempo >= 0.8 { return ("Gefestigt", 3) }
-        if acc >= 0.7 { return ("Üben", 2) }
-        return ("Lernen", 1)
+        if plays == 0 { return (L10n.t("New", de: "Neu"), 0) }
+        if acc >= 0.95 && tempo >= 1.0 { return (L10n.t("Mastered", de: "Gemeistert"), 4) }
+        if acc >= 0.9 && tempo >= 0.8 { return (L10n.t("Solid", de: "Gefestigt"), 3) }
+        if acc >= 0.7 { return (L10n.t("Practicing", de: "Üben"), 2) }
+        return (L10n.t("Learning", de: "Lernen"), 1)
     }
 }
 
@@ -362,18 +362,18 @@ final class LibraryStore: ObservableObject {
         let readingBest = Prefs.int("readingBest", 0)
         let earBest = Prefs.int("earBest", 0)
         return [
-            Achievement(id: "first", icon: "music.note", title: "Erster Song", detail: "Einen Song komplett gespielt", unlocked: anyPlay),
-            Achievement(id: "perfect", icon: "sparkles", title: "Perfektionist", detail: "99 % Genauigkeit", unlocked: perfect),
-            Achievement(id: "stars", icon: "star.fill", title: "Sternesammler", detail: "5 Songs mit 3 Sternen", unlocked: threeStars >= 5),
-            Achievement(id: "tempo", icon: "hare.fill", title: "Originaltempo", detail: "90 %+ bei 100 % Tempo", unlocked: Prefs.bool("ach_fullTempo", false)),
-            Achievement(id: "hour", icon: "clock.fill", title: "Erste Stunde", detail: "60 Minuten geübt", unlocked: total >= 60),
-            Achievement(id: "marathon", icon: "flame.fill", title: "Marathon", detail: "10 Stunden geübt", unlocked: total >= 600),
-            Achievement(id: "week", icon: "calendar", title: "Wochen-Streak", detail: "7 Tage am Stück", unlocked: bestStreak >= 7),
-            Achievement(id: "month", icon: "calendar.badge.checkmark", title: "Monats-Streak", detail: "30 Tage am Stück", unlocked: bestStreak >= 30),
-            Achievement(id: "collector", icon: "books.vertical.fill", title: "Sammler", detail: "10 Songs in der Bibliothek", unlocked: songs.count >= 10),
-            Achievement(id: "reader", icon: "eye.fill", title: "Notenleser", detail: "25er-Serie im Notenlesen", unlocked: readingBest >= 25),
-            Achievement(id: "ear", icon: "ear.fill", title: "Goldenes Ohr", detail: "10er-Serie im Gehörtraining", unlocked: earBest >= 10),
-            Achievement(id: "level5", icon: "trophy.fill", title: "Level 5", detail: "2.500 XP gesammelt", unlocked: level.level >= 5)
+            Achievement(id: "first", icon: "music.note", title: L10n.t("First Song", de: "Erster Song"), detail: L10n.t("Complete one full song", de: "Einen Song komplett gespielt"), unlocked: anyPlay),
+            Achievement(id: "perfect", icon: "sparkles", title: L10n.t("Perfectionist", de: "Perfektionist"), detail: L10n.t("99% accuracy", de: "99 % Genauigkeit"), unlocked: perfect),
+            Achievement(id: "stars", icon: "star.fill", title: L10n.t("Star Collector", de: "Sternesammler"), detail: L10n.t("5 songs with 3 stars", de: "5 Songs mit 3 Sternen"), unlocked: threeStars >= 5),
+            Achievement(id: "tempo", icon: "hare.fill", title: L10n.t("Full Tempo", de: "Originaltempo"), detail: L10n.t("90%+ at 100% tempo", de: "90 %+ bei 100 % Tempo"), unlocked: Prefs.bool("ach_fullTempo", false)),
+            Achievement(id: "hour", icon: "clock.fill", title: L10n.t("First Hour", de: "Erste Stunde"), detail: L10n.t("60 minutes practiced", de: "60 Minuten geübt"), unlocked: total >= 60),
+            Achievement(id: "marathon", icon: "flame.fill", title: "Marathon", detail: L10n.t("10 hours practiced", de: "10 Stunden geübt"), unlocked: total >= 600),
+            Achievement(id: "week", icon: "calendar", title: L10n.t("Week Streak", de: "Wochen-Streak"), detail: L10n.t("7 days in a row", de: "7 Tage am Stück"), unlocked: bestStreak >= 7),
+            Achievement(id: "month", icon: "calendar.badge.checkmark", title: L10n.t("Month Streak", de: "Monats-Streak"), detail: L10n.t("30 days in a row", de: "30 Tage am Stück"), unlocked: bestStreak >= 30),
+            Achievement(id: "collector", icon: "books.vertical.fill", title: L10n.t("Collector", de: "Sammler"), detail: L10n.t("10 songs in library", de: "10 Songs in der Bibliothek"), unlocked: songs.count >= 10),
+            Achievement(id: "reader", icon: "eye.fill", title: L10n.t("Sight Reader", de: "Notenleser"), detail: L10n.t("25-note streak in sight-reading", de: "25er-Serie im Notenlesen"), unlocked: readingBest >= 25),
+            Achievement(id: "ear", icon: "ear.fill", title: L10n.t("Golden Ear", de: "Goldenes Ohr"), detail: L10n.t("10-note streak in ear training", de: "10er-Serie im Gehörtraining"), unlocked: earBest >= 10),
+            Achievement(id: "level5", icon: "trophy.fill", title: "Level 5", detail: L10n.t("2,500 XP earned", de: "2.500 XP gesammelt"), unlocked: level.level >= 5)
         ]
     }
 }

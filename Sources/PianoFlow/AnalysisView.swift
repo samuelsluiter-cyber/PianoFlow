@@ -31,9 +31,9 @@ struct AnalysisView: View {
     }
 
     private func funcColor(_ f: String) -> Color {
-        if f.hasPrefix("Tonika") { return .green }
-        if f.hasPrefix("Subdominante") { return .blue }
-        if f.hasPrefix("Dominante") || f.contains("dominante") { return .orange }
+        if f.hasPrefix("Tonika") || f.hasPrefix("Tonic") { return .green }
+        if f.hasPrefix("Subdominante") || f.hasPrefix("Subdominant") { return .blue }
+        if f.hasPrefix("Dominante") || f.contains("dominante") || f.hasPrefix("Dominant") || f.contains("Dominant") { return .orange }
         return .gray
     }
 
@@ -52,39 +52,40 @@ struct AnalysisView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 HStack(spacing: 14) {
-                    card("Tonart", analysis.keyName)
-                    card("Charakter", analysis.character)
-                    card("Form", analysis.formString)
-                    card("Linke Hand", analysis.lhPattern)
-                    card("Melodie", "\(analysis.chordTonePercent) % Akkordtöne")
+                    card(L10n.t("Key", de: "Tonart"), analysis.keyName)
+                    card(L10n.t("Character", de: "Charakter"), analysis.character)
+                    card(L10n.t("Form", de: "Form"), analysis.formString)
+                    card(L10n.t("Left Hand", de: "Linke Hand"), analysis.lhPattern)
+                    card(L10n.t("Melody", de: "Melodie"), L10n.t("\(analysis.chordTonePercent)% chord tones", de: "\(analysis.chordTonePercent) % Akkordtöne"))
                 }
 
-                section("Form – so ist das Stück gebaut") {
+                section(L10n.t("Form – how the piece is structured", de: "Form – so ist das Stück gebaut")) {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 4) {
                             ForEach(analysis.phrases) { p in
                                 VStack(spacing: 2) {
                                     Text(p.label).font(.headline)
-                                    Text("T. \(p.fromBar + 1)–\(p.toBar + 1)").font(.caption2)
+                                    Text(L10n.t("B. \(p.fromBar + 1)–\(p.toBar + 1)", de: "T. \(p.fromBar + 1)–\(p.toBar + 1)")).font(.caption2)
                                 }
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 8)
                                 .background(RoundedRectangle(cornerRadius: 8).fill(color(p.label).opacity(p.repeatOf != nil ? 0.35 : 0.7)))
                             }
                         }
-                        Text("Gleicher Buchstabe = gleiche Musik, ' = Variation. Jede Wiederholung ist geschenkte Übezeit.")
+                        Text(L10n.t("Same letter = same music, ' = variation. Every repeat is free practice time.",
+                                    de: "Gleicher Buchstabe = gleiche Musik, ' = Variation. Jede Wiederholung ist geschenkte Übezeit."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
 
-                section("Harmonie Phrase für Phrase") {
+                section(L10n.t("Harmony Phrase by Phrase", de: "Harmonie Phrase für Phrase")) {
                     VStack(alignment: .leading, spacing: 10) {
                         ForEach(analysis.phrases) { p in
                             HStack(alignment: .top, spacing: 12) {
                                 Text(p.label).font(.headline).frame(width: 30)
                                     .padding(4).background(RoundedRectangle(cornerRadius: 6).fill(color(p.label).opacity(0.5)))
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text("Takt \(p.fromBar + 1)–\(p.toBar + 1)").font(.caption).foregroundStyle(.secondary)
+                                    Text(L10n.t("Bars \(p.fromBar + 1)–\(p.toBar + 1)", de: "Takt \(p.fromBar + 1)–\(p.toBar + 1)")).font(.caption).foregroundStyle(.secondary)
                                     HStack(spacing: 6) {
                                         ForEach(Array(analysis.segments.filter { $0.bar >= p.fromBar && $0.bar <= p.toBar }.enumerated()), id: \.offset) { _, s in
                                             VStack(spacing: 1) {
@@ -101,16 +102,16 @@ struct AnalysisView: View {
                             }
                         }
                         HStack(spacing: 14) {
-                            legend(.green, "Tonika – Ruhe, Zuhause")
-                            legend(.blue, "Subdominante – Bewegung weg")
-                            legend(.orange, "Dominante – Spannung, will zurück")
-                            legend(.gray, "Farbe / leiterfremd")
+                            legend(.green, L10n.t("Tonic – home, rest", de: "Tonika – Ruhe, Zuhause"))
+                            legend(.blue, L10n.t("Subdominant – moving away", de: "Subdominante – Bewegung weg"))
+                            legend(.orange, L10n.t("Dominant – tension, pulls home", de: "Dominante – Spannung, will zurück"))
+                            legend(.gray, L10n.t("Color / chromatic", de: "Farbe / leiterfremd"))
                         }
                         .font(.caption)
                     }
                 }
 
-                section("Die Akkorde von \(analysis.keyName) – dein Werkzeugkasten") {
+                section(L10n.t("The Chords of \(analysis.keyName) – your toolkit", de: "Die Akkorde von \(analysis.keyName) – dein Werkzeugkasten")) {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 8) {
                             ForEach(Array(diatonicChords.enumerated()), id: \.offset) { _, c in
@@ -125,36 +126,44 @@ struct AnalysisView: View {
                                 .onTapGesture { playChord(c.chord) }
                             }
                         }
-                        Text("Klick auf einen Akkord, um ihn zu hören. Fast jedes Stück in \(analysis.keyName) ist aus diesen sieben Bausteinen gebaut\(analysis.minor ? " (in Moll ist die V meist Dur – wegen des Leittons)" : "").")
+                        Text(L10n.t(
+                            "Click any chord to hear it. Almost every piece in \(analysis.keyName) is built from these seven building blocks\(analysis.minor ? " (in minor, V is usually major because of the leading tone)" : "").",
+                            de: "Klick auf einen Akkord, um ihn zu hören. Fast jedes Stück in \(analysis.keyName) ist aus diesen sieben Bausteinen gebaut\(analysis.minor ? " (in Moll ist die V meist Dur – wegen des Leittons)" : "")."
+                        ))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
 
-                section("Spieltechnik & Gestaltung") {
+                section(L10n.t("Technique & Expression", de: "Spieltechnik & Gestaltung")) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(.init("**Linke Hand – \(analysis.lhPattern):** \(analysis.lhPatternDetail)"))
-                        Text(.init("**Umfang:** rechts \(analysis.rhRange), links \(analysis.lhRange). Höhepunkt der Melodie in Takt \(analysis.melodyPeakBar + 1)."))
-                        Text(.init("**Dynamik:** \(analysis.dynamicsNote)"))
-                        Text(.init("**Pedal:** \(analysis.pedalNote)"))
+                        Text(.init(L10n.t("**Left hand – \(analysis.lhPattern):** \(analysis.lhPatternDetail)", de: "**Linke Hand – \(analysis.lhPattern):** \(analysis.lhPatternDetail)")))
+                        Text(.init(L10n.t("**Range:** right \(analysis.rhRange), left \(analysis.lhRange). Melody climax in bar \(analysis.melodyPeakBar + 1).",
+                                          de: "**Umfang:** rechts \(analysis.rhRange), links \(analysis.lhRange). Höhepunkt der Melodie in Takt \(analysis.melodyPeakBar + 1).")))
+                        Text(.init(L10n.t("**Dynamics:** \(analysis.dynamicsNote)", de: "**Dynamik:** \(analysis.dynamicsNote)")))
+                        Text(.init(L10n.t("**Pedal:** \(analysis.pedalNote)", de: "**Pedal:** \(analysis.pedalNote)")))
                     }
                     .font(.callout)
                 }
 
-                section("Werk-Einführung vom KI-Lehrer") {
+                section(L10n.t("AI Teacher Introduction", de: "Werk-Einführung vom KI-Lehrer")) {
                     VStack(alignment: .leading, spacing: 8) {
                         if teacher.loading.contains("intro") {
-                            HStack { ProgressView().controlSize(.small); Text("Chat AI schreibt …").font(.caption) }
+                            HStack { ProgressView().controlSize(.small); Text(L10n.t("Generating…", de: "Chat AI schreibt …")).font(.caption) }
                         } else if let a = teacher.cached("intro") {
                             Text(.init(a)).font(.callout).textSelection(.enabled)
                         } else {
                             Button {
-                                teacher.ask(key: "intro", prompt: """
+                                teacher.ask(key: "intro", prompt: L10n.t("""
+                                \(analysis.summary(song: song, title: title))
+                                Give me a concise piano-lesson introduction to this piece: what it is (if known), \
+                                mood & character, harmonic structure, top 3 technical challenges, and the best order to learn it.
+                                """, de: """
                                 \(analysis.summary(song: song, title: title))
                                 Gib mir eine Einführung in dieses Stück wie zu Beginn einer PianoSecrets-Lektion: \
                                 Wer/was ist es (falls bekannt), Charakter und Stimmung, wie es harmonisch gebaut ist, \
                                 die 3 größten technischen Herausforderungen und in welcher Reihenfolge ich es lernen sollte.
-                                """)
-                            } label: { Label("Einführung schreiben lassen", systemImage: "sparkles") }
+                                """))
+                            } label: { Label(L10n.t("Generate introduction", de: "Einführung schreiben lassen"), systemImage: "sparkles") }
                                 .buttonStyle(.borderedProminent)
                         }
                     }

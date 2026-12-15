@@ -21,31 +21,56 @@ enum LabelMode: String, CaseIterable, Identifiable {
     case fingers = "Fingersatz"
     case harmony = "Akkordtöne (1-3-5)"
     var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .none: return L10n.t("No Labels", de: "Keine Beschriftung")
+        case .names: return L10n.t("Note Names", de: "Notennamen")
+        case .solfege: return "Do-Re-Mi"
+        case .fingers: return L10n.t("Fingering", de: "Fingersatz")
+        case .harmony: return L10n.t("Chord Tones (1-3-5)", de: "Akkordtöne (1-3-5)")
+        }
+    }
 }
 
 enum NoteNames {
-    static let names = ["C", "Cis", "D", "Dis", "E", "F", "Fis", "G", "Gis", "A", "B", "H"]
+    static var names: [String] {
+        L10n.isGerman
+            ? ["C", "Cis", "D", "Dis", "E", "F", "Fis", "G", "Gis", "A", "B", "H"]
+            : ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "B♭", "B"]
+    }
     static let solfegeNames = ["Do", "Do♯", "Re", "Re♯", "Mi", "Fa", "Fa♯", "Sol", "Sol♯", "La", "La♯", "Si"]
     static func pc(_ p: Int) -> Int { ((p % 12) + 12) % 12 }
     static func name(_ p: Int, octave: Bool = true) -> String {
         names[pc(p)] + (octave ? "\(p / 12 - 1)" : "")
     }
     static func solfege(_ p: Int) -> String { solfegeNames[pc(p)] }
-    static let intervalNames = ["Prime", "kleine Sekunde", "große Sekunde", "kleine Terz", "große Terz", "Quarte",
-                                "Tritonus", "Quinte", "kleine Sexte", "große Sexte", "kleine Septime", "große Septime", "Oktave"]
+    static var intervalNames: [String] {
+        L10n.isGerman
+            ? ["Prime", "kleine Sekunde", "große Sekunde", "kleine Terz", "große Terz", "Quarte",
+               "Tritonus", "Quinte", "kleine Sexte", "große Sexte", "kleine Septime", "große Septime", "Oktave"]
+            : ["Unison", "Minor 2nd", "Major 2nd", "Minor 3rd", "Major 3rd", "Perfect 4th",
+               "Tritone", "Perfect 5th", "Minor 6th", "Major 6th", "Minor 7th", "Major 7th", "Octave"]
+    }
 }
 
 // MARK: - Akkorderkennung
 
 enum ChordNamer {
-    static let rootNames = ["C", "Cis", "D", "Es", "E", "F", "Fis", "G", "As", "A", "B", "H"]
-    static let templates: [(intervals: Set<Int>, suffix: String)] = [
-        ([0, 4, 7], ""), ([0, 3, 7], "m"), ([0, 4, 7, 10], "7"), ([0, 4, 7, 11], "maj7"),
-        ([0, 3, 7, 10], "m7"), ([0, 3, 6], "°"), ([0, 4, 8], "+"), ([0, 3, 6, 10], "m7♭5"),
-        ([0, 3, 6, 9], "°7"), ([0, 2, 7], "sus2"), ([0, 5, 7], "sus4"), ([0, 4, 7, 9], "6"),
-        ([0, 3, 7, 9], "m6"), ([0, 2, 4, 7, 10], "9"), ([0, 2, 4, 7], "add9"), ([0, 7], "5"),
-        ([0, 4], " (Terz)"), ([0, 3], "m (Terz)")
-    ]
+    static var rootNames: [String] {
+        L10n.isGerman
+            ? ["C", "Cis", "D", "Es", "E", "F", "Fis", "G", "As", "A", "B", "H"]
+            : ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"]
+    }
+    static var templates: [(intervals: Set<Int>, suffix: String)] {
+        let third = L10n.t(" (3rd)", de: " (Terz)")
+        return [
+            ([0, 4, 7], ""), ([0, 3, 7], "m"), ([0, 4, 7, 10], "7"), ([0, 4, 7, 11], "maj7"),
+            ([0, 3, 7, 10], "m7"), ([0, 3, 6], "°"), ([0, 4, 8], "+"), ([0, 3, 6, 10], "m7♭5"),
+            ([0, 3, 6, 9], "°7"), ([0, 2, 7], "sus2"), ([0, 5, 7], "sus4"), ([0, 4, 7, 9], "6"),
+            ([0, 3, 7, 9], "m6"), ([0, 2, 4, 7, 10], "9"), ([0, 2, 4, 7], "add9"), ([0, 7], "5"),
+            ([0, 4], third), ([0, 3], "m" + third)
+        ]
+    }
 
     static func name(for pitches: [Int]) -> String? {
         let pcs = Set(pitches.map(NoteNames.pc))
@@ -218,6 +243,21 @@ enum ExerciseKind: String, CaseIterable, Identifiable {
     case sightReading = "Blattspiel (Zufallsmelodie)"
     case hanon = "Hanon Nr. 1 (Technik)"
     var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .majorScale: return L10n.t("Major Scale", de: "Dur-Tonleiter")
+        case .minorScale: return L10n.t("Minor Scale (Harmonic)", de: "Moll-Tonleiter (harmonisch)")
+        case .majorArpeggio: return L10n.t("Major Arpeggio", de: "Arpeggio Dur")
+        case .minorArpeggio: return L10n.t("Minor Arpeggio", de: "Arpeggio Moll")
+        case .fiveFinger: return L10n.t("Five-Finger Exercise", de: "Fünffinger-Übung")
+        case .chromatic: return L10n.t("Chromatic Scale", de: "Chromatische Tonleiter")
+        case .cadence: return L10n.t("Cadence I–IV–V–I", de: "Kadenz I–IV–V–I")
+        case .pop: return L10n.t("Pop Chords I–V–vi–IV", de: "Pop-Akkorde I–V–vi–IV")
+        case .broken: return L10n.t("Broken Chords (Alberti Bass)", de: "Gebrochene Akkorde (Alberti-Bass)")
+        case .sightReading: return L10n.t("Sight-Reading (Random Melody)", de: "Blattspiel (Zufallsmelodie)")
+        case .hanon: return L10n.t("Hanon No. 1 (Technique)", de: "Hanon Nr. 1 (Technik)")
+        }
+    }
 }
 
 struct ExerciseConfig: Hashable {
@@ -227,7 +267,7 @@ struct ExerciseConfig: Hashable {
     var hands: HandSelection = .right
     var bpm: Double = 80
 
-    var title: String { "\(kind.rawValue) – \(ChordNamer.rootNames[root])" }
+    var title: String { "\(kind.label) – \(ChordNamer.rootNames[root])" }
 }
 
 enum ExerciseFactory {

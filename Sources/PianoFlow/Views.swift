@@ -19,6 +19,14 @@ enum NavItem: Hashable {
 enum SongSort: String, CaseIterable, Identifiable {
     case title = "Titel", recent = "Zuletzt geübt", difficulty = "Schwierigkeit", added = "Hinzugefügt"
     var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .title: return L10n.t("Title", de: "Titel")
+        case .recent: return L10n.t("Recently Practiced", de: "Zuletzt geübt")
+        case .difficulty: return L10n.t("Difficulty", de: "Schwierigkeit")
+        case .added: return L10n.t("Date Added", de: "Hinzugefügt")
+        }
+    }
 }
 
 // MARK: - Hauptfenster
@@ -60,26 +68,26 @@ struct ContentView: View {
         NavigationSplitView {
             List(selection: $selection) {
                 Section("Start") {
-                    Label("Übersicht", systemImage: "chart.bar.xaxis").tag(NavItem.dashboard)
-                    Label("Songs entdecken", systemImage: "sparkle.magnifyingglass").tag(NavItem.catalog)
-                    Label("Freies Spielen", systemImage: "pianokeys").tag(NavItem.freePlay)
+                    Label(L10n.t("Overview", de: "Übersicht"), systemImage: "chart.bar.xaxis").tag(NavItem.dashboard)
+                    Label(L10n.t("Discover Songs", de: "Songs entdecken"), systemImage: "sparkle.magnifyingglass").tag(NavItem.catalog)
+                    Label(L10n.t("Free Play", de: "Freies Spielen"), systemImage: "pianokeys").tag(NavItem.freePlay)
                 }
-                Section("Üben & Lernen") {
-                    Label("Notenlesen", systemImage: "eye").tag(NavItem.reading)
-                    Label("Tonleitern, Hanon & Technik", systemImage: "figure.strengthtraining.traditional").tag(NavItem.exercises)
-                    Label("Musiktheorie", systemImage: "graduationcap").tag(NavItem.theory)
-                    Label("Gehörtraining", systemImage: "ear").tag(NavItem.ear)
+                Section(L10n.t("Practice & Learn", de: "Üben & Lernen")) {
+                    Label(L10n.t("Sight-Reading", de: "Notenlesen"), systemImage: "eye").tag(NavItem.reading)
+                    Label(L10n.t("Scales, Hanon & Technique", de: "Tonleitern, Hanon & Technik"), systemImage: "figure.strengthtraining.traditional").tag(NavItem.exercises)
+                    Label(L10n.t("Music Theory", de: "Musiktheorie"), systemImage: "graduationcap").tag(NavItem.theory)
+                    Label(L10n.t("Ear Training", de: "Gehörtraining"), systemImage: "ear").tag(NavItem.ear)
                 }
                 Section("Songs (\(library.songs.count))") {
                     ForEach(filtered) { s in
                         SongRow(entry: s)
                             .tag(NavItem.song(s.id))
                             .contextMenu {
-                                Button(s.isFavorite ? "Aus Favoriten entfernen" : "Zu Favoriten") { library.toggleFavorite(s) }
-                                Button("Umbenennen …") { newTitle = s.title; renaming = s }
-                                Button("Im Finder zeigen") { NSWorkspace.shared.activateFileViewerSelecting([library.url(for: s)]) }
+                                Button(s.isFavorite ? L10n.t("Remove from Favorites", de: "Aus Favoriten entfernen") : L10n.t("Add to Favorites", de: "Zu Favoriten")) { library.toggleFavorite(s) }
+                                Button(L10n.t("Rename…", de: "Umbenennen …")) { newTitle = s.title; renaming = s }
+                                Button(L10n.t("Show in Finder", de: "Im Finder zeigen")) { NSWorkspace.shared.activateFileViewerSelecting([library.url(for: s)]) }
                                 Divider()
-                                Button("Löschen", role: .destructive) {
+                                Button(L10n.t("Delete", de: "Löschen"), role: .destructive) {
                                     if selection == .song(s.id) { selection = .dashboard }
                                     library.delete(s)
                                 }
@@ -87,18 +95,29 @@ struct ContentView: View {
                     }
                 }
             }
-            .searchable(text: $search, placement: .sidebar, prompt: "Songs suchen")
+            .searchable(text: $search, placement: .sidebar, prompt: L10n.t("Search songs", de: "Songs suchen"))
             .navigationSplitViewColumnWidth(min: 230, ideal: 270)
             .toolbar {
                 ToolbarItemGroup {
                     Menu {
-                        Picker("Sortieren", selection: $sort) {
-                            ForEach(SongSort.allCases) { Text($0.rawValue).tag($0) }
+                        Picker(L10n.t("Sort", de: "Sortieren"), selection: $sort) {
+                            ForEach(SongSort.allCases) { Text($0.label).tag($0) }
                         }
-                        Toggle("Nur Favoriten", isOn: $onlyFavorites)
-                    } label: { Label("Sortieren", systemImage: "line.3.horizontal.decrease.circle") }
-                    Button { importing = true } label: { Label("MIDI importieren", systemImage: "plus") }
-                        .help("MIDI-Dateien oder Ordner importieren")
+                        Toggle(L10n.t("Favorites Only", de: "Nur Favoriten"), isOn: $onlyFavorites)
+                    } label: { Label(L10n.t("Sort", de: "Sortieren"), systemImage: "line.3.horizontal.decrease.circle") }
+                    Menu {
+                        Picker(L10n.t("Language", de: "Sprache"), selection: Binding(
+                            get: { AppLocalization.shared.selection },
+                            set: { AppLocalization.shared.selection = $0 }
+                        )) {
+                            ForEach(AppLanguage.allCases) { lang in
+                                Text(lang.displayName).tag(lang)
+                            }
+                        }
+                    } label: { Label(L10n.t("Language", de: "Sprache"), systemImage: "globe") }
+                        .help(L10n.t("Switch UI language (English / Deutsch)", de: "Sprache wechseln (English / Deutsch)"))
+                    Button { importing = true } label: { Label(L10n.t("Import MIDI", de: "MIDI importieren"), systemImage: "plus") }
+                        .help(L10n.t("Import MIDI files or folders", de: "MIDI-Dateien oder Ordner importieren"))
                 }
             }
             .dropDestination(for: URL.self) { urls, _ in importAndSelect(urls) }
@@ -114,10 +133,10 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .openMIDIFiles)) { note in
             if let urls = note.object as? [URL] { _ = importAndSelect(urls) }
         }
-        .alert("Song umbenennen", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
-            TextField("Titel", text: $newTitle)
-            Button("Speichern") { if let r = renaming { library.rename(r, to: newTitle) }; renaming = nil }
-            Button("Abbrechen", role: .cancel) { renaming = nil }
+        .alert(L10n.t("Rename Song", de: "Song umbenennen"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+            TextField(L10n.t("Title", de: "Titel"), text: $newTitle)
+            Button(L10n.t("Save", de: "Speichern")) { if let r = renaming { library.rename(r, to: newTitle) }; renaming = nil }
+            Button(L10n.t("Cancel", de: "Abbrechen"), role: .cancel) { renaming = nil }
         }
     }
 
@@ -179,7 +198,7 @@ struct SongRow: View {
                     }
                 }
                 .frame(height: 3)
-                .help("Beste Genauigkeit: \(Int(a * 100)) %")
+                .help(L10n.t("Best accuracy: \(Int(a * 100))%", de: "Beste Genauigkeit: \(Int(a * 100)) %"))
             }
         }
         .padding(.vertical, 3)
@@ -203,6 +222,13 @@ enum SongTab: String, CaseIterable, Identifiable {
     case practice = "Freies Üben"
     case analysis = "Analyse"
     var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .lesson: return L10n.t("Lesson", de: "Lektion")
+        case .practice: return L10n.t("Free Practice", de: "Freies Üben")
+        case .analysis: return L10n.t("Analysis", de: "Analyse")
+        }
+    }
 }
 
 struct PlayerContainer: View {
@@ -222,19 +248,19 @@ struct PlayerContainer: View {
             } else if let song, let analysis {
                 VStack(spacing: 0) {
                     HStack(spacing: 14) {
-                        Picker("Ansicht", selection: $tab) {
-                            ForEach(SongTab.allCases) { Text($0.rawValue).tag($0) }
+                        Picker(L10n.t("View", de: "Ansicht"), selection: $tab) {
+                            ForEach(SongTab.allCases) { Text($0.label).tag($0) }
                         }
                         .pickerStyle(.segmented).labelsHidden().frame(width: 330)
                         if tab == .practice {
-                            Picker("Fassung", selection: $arrangement) {
-                                ForEach(Arrangement.allCases) { Text($0.rawValue).tag($0) }
+                            Picker(L10n.t("Arrangement", de: "Fassung"), selection: $arrangement) {
+                                ForEach(Arrangement.allCases) { Text($0.label).tag($0) }
                             }
                             .frame(width: 290)
                         }
-                        Button("Einfach-Modus") { simple = true }.buttonStyle(.bordered)
+                        Button(L10n.t("Simple Mode", de: "Einfach-Modus")) { simple = true }.buttonStyle(.bordered)
                         Spacer()
-                        Text("\(analysis.keyName) · \(song.timeSignature) · Form \(analysis.formString)")
+                        Text("\(analysis.keyName) · \(song.timeSignature) · \(L10n.t("Form", de: "Form")) \(analysis.formString)")
                             .font(.callout).foregroundStyle(.secondary).lineLimit(1)
                     }
                     .padding(.horizontal, 14)
@@ -254,7 +280,7 @@ struct PlayerContainer: View {
                 }
                 .onChange(of: tab) { _, t in Prefs.set("songTab", t.rawValue) }
             } else if let error {
-                ContentUnavailableView("Fehler", systemImage: "exclamationmark.triangle", description: Text(error))
+                ContentUnavailableView(L10n.t("Error", de: "Fehler"), systemImage: "exclamationmark.triangle", description: Text(error))
             } else {
                 ProgressView()
             }
@@ -304,7 +330,10 @@ struct PlayerView: View {
         }
         .background(Color(white: 0.05))
         .navigationTitle(title)
-        .navigationSubtitle("\(engine.song.timeSignature) · \(Int(engine.song.bpm.rounded())) BPM · \(formatTime(engine.song.duration)) · \(engine.song.notes.count) Noten · Schwierigkeit \(engine.song.difficulty)/5")
+        .navigationSubtitle(L10n.t(
+            "\(engine.song.timeSignature) · \(Int(engine.song.bpm.rounded())) BPM · \(formatTime(engine.song.duration)) · \(engine.song.notes.count) notes · Difficulty \(engine.song.difficulty)/5",
+            de: "\(engine.song.timeSignature) · \(Int(engine.song.bpm.rounded())) BPM · \(formatTime(engine.song.duration)) · \(engine.song.notes.count) Noten · Schwierigkeit \(engine.song.difficulty)/5"
+        ))
         .onAppear {
             engine.attach()
             if let p = preset { engine.apply(p) }
@@ -366,11 +395,11 @@ struct ControlBar: View {
             }
             .controlSize(.large)
             .buttonStyle(.borderedProminent)
-            Button { engine.restart() } label: { Label("Nochmal", systemImage: "arrow.counterclockwise") }
+            Button { engine.restart() } label: { Label(L10n.t("Restart", de: "Nochmal"), systemImage: "arrow.counterclockwise") }
                 .controlSize(.large)
 
             Picker("Hand", selection: $engine.handSelection) {
-                ForEach(HandSelection.allCases) { Text($0.rawValue).tag($0) }
+                ForEach(HandSelection.allCases) { Text($0.label).tag($0) }
             }
             .pickerStyle(.segmented).labelsHidden().frame(width: 200)
             .controlSize(.large)
@@ -397,27 +426,28 @@ struct ControlBar: View {
                     Image(systemName: engine.isPlaying ? "pause.fill" : "play.fill").frame(width: 22)
                 }
                 .controlSize(.large)
-                .help("Play/Pause (Leertaste)")
+                .help(L10n.t("Play/Pause (Space)", de: "Play/Pause (Leertaste)"))
                 Button { engine.restart() } label: { Image(systemName: "backward.end.fill") }
-                    .help("Von vorn (R)")
+                    .help(L10n.t("Restart (R)", de: "Von vorn (R)"))
                 Button { engine.toggleRecording() } label: {
                     Image(systemName: engine.isRecording ? "stop.circle.fill" : "record.circle")
                         .foregroundStyle(engine.isRecording ? .red : .primary)
                 }
-                .help("Eigenes Spiel aufnehmen (N)")
+                .help(L10n.t("Record your playing (N)", de: "Eigenes Spiel aufnehmen (N)"))
                 if !engine.isRecording && engine.hasRecording {
                     Button { saveRecording() } label: { Image(systemName: "square.and.arrow.down") }
-                        .help("Aufnahme als Song in der Bibliothek speichern")
+                        .help(L10n.t("Save recording as song in library", de: "Aufnahme als Song in der Bibliothek speichern"))
                 }
 
-                Picker("Modus", selection: $engine.mode) {
-                    ForEach(PracticeMode.allCases) { Text($0.rawValue).tag($0) }
+                Picker(L10n.t("Mode", de: "Modus"), selection: $engine.mode) {
+                    ForEach(PracticeMode.allCases) { Text($0.label).tag($0) }
                 }
                 .pickerStyle(.segmented).labelsHidden().frame(width: 360)
-                .help("Anhören · Warte-Modus (stoppt bis zur richtigen Taste) · Durchspielen (mit Timing-Wertung) · Rhythmus (nur Timing zählt)")
+                .help(L10n.t("Listen · Wait Mode (pauses until you hit the right key) · Play Through (timed scoring) · Rhythm (timing only)",
+                             de: "Anhören · Warte-Modus (stoppt bis zur richtigen Taste) · Durchspielen (mit Timing-Wertung) · Rhythmus (nur Timing zählt)"))
 
                 Picker("Hand", selection: $engine.handSelection) {
-                    ForEach(HandSelection.allCases) { Text($0.rawValue).tag($0) }
+                    ForEach(HandSelection.allCases) { Text($0.label).tag($0) }
                 }
                 .pickerStyle(.segmented).labelsHidden().frame(width: 170)
                 .disabled(engine.mode == .listen)
@@ -427,41 +457,41 @@ struct ControlBar: View {
                     Slider(value: $engine.tempo, in: 0.25...1.5, step: 0.05).frame(width: 100)
                     Text("\(Int((engine.tempo * 100).rounded())) %").monospacedDigit().frame(width: 42, alignment: .leading)
                 }
-                .help("Tempo (↑/↓)")
+                .help(L10n.t("Tempo (↑/↓)", de: "Tempo (↑/↓)"))
 
                 Toggle(isOn: $engine.autoTempo) { Image(systemName: "chart.line.uptrend.xyaxis") }
-                    .toggleStyle(.button).help("Tempo-Trainer: nach sauberem Loop +5 %")
+                    .toggleStyle(.button).help(L10n.t("Tempo trainer: +5% after a clean loop", de: "Tempo-Trainer: nach sauberem Loop +5 %"))
                 Toggle(isOn: $engine.countIn) { Image(systemName: "timer") }
-                    .toggleStyle(.button).help("Einzähler vor dem Start")
+                    .toggleStyle(.button).help(L10n.t("Count-in before start", de: "Einzähler vor dem Start"))
                 Toggle(isOn: $engine.metronome) { Image(systemName: "metronome.fill") }
-                    .toggleStyle(.button).help("Metronom (M)")
+                    .toggleStyle(.button).help(L10n.t("Metronome (M)", de: "Metronom (M)"))
 
                 Spacer(minLength: 6)
                 InputStatus(sources: engine.midiSources, octave: engine.keyOctave, mic: micEnabled)
             }
 
             HStack(spacing: 10) {
-                Picker("Ansicht", selection: $engine.viewMode) {
-                    ForEach(ViewMode.allCases) { Text($0.rawValue).tag($0) }
+                Picker(L10n.t("View", de: "Ansicht"), selection: $engine.viewMode) {
+                    ForEach(ViewMode.allCases) { Text($0.label).tag($0) }
                 }
-                .pickerStyle(.segmented).labelsHidden().frame(width: 230)
+                .pickerStyle(.segmented).labelsHidden().frame(width: 240)
 
-                Picker("Beschriftung", selection: $engine.labelMode) {
-                    ForEach(LabelMode.allCases) { Text($0.rawValue).tag($0) }
+                Picker(L10n.t("Labels", de: "Beschriftung"), selection: $engine.labelMode) {
+                    ForEach(LabelMode.allCases) { Text($0.label).tag($0) }
                 }
-                .labelsHidden().frame(width: 150)
+                .labelsHidden().frame(width: 155)
 
                 HStack(spacing: 4) {
                     Image(systemName: "arrow.down.to.line").foregroundStyle(.secondary)
                     Slider(value: $engine.visibleSeconds, in: 1.5...7).frame(width: 80)
                 }
-                .help("Fallgeschwindigkeit / Zoom")
+                .help(L10n.t("Fall speed / zoom", de: "Fallgeschwindigkeit / Zoom"))
 
-                Button { showSection = true } label: { Label("Abschnitte", systemImage: "repeat") }
+                Button { showSection = true } label: { Label(L10n.t("Sections", de: "Abschnitte"), systemImage: "repeat") }
                     .popover(isPresented: $showSection) { SectionPopover(engine: engine) }
                 HStack(spacing: 2) {
-                    Button("A") { engine.setLoopA() }.help("Loop-Start")
-                    Button("B") { engine.setLoopB() }.help("Loop-Ende")
+                    Button("A") { engine.setLoopA() }.help(L10n.t("Loop start", de: "Loop-Start"))
+                    Button("B") { engine.setLoopB() }.help(L10n.t("Loop end", de: "Loop-Ende"))
                     if engine.loopStart != nil || engine.loopEnd != nil {
                         Button { engine.clearLoop() } label: { Image(systemName: "xmark.circle.fill") }
                     }
@@ -473,35 +503,35 @@ struct ControlBar: View {
                 .fixedSize()
 
                 Menu {
-                    Picker("Hände zuordnen", selection: $engine.handAssign) {
-                        ForEach(HandAssign.allCases) { Text($0.rawValue).tag($0) }
+                    Picker(L10n.t("Assign Hands", de: "Hände zuordnen"), selection: $engine.handAssign) {
+                        ForEach(HandAssign.allCases) { Text($0.label).tag($0) }
                     }
                     if engine.handAssign == .split {
-                        Picker("Split-Punkt", selection: $engine.splitPitch) {
+                        Picker(L10n.t("Split Point", de: "Split-Punkt"), selection: $engine.splitPitch) {
                             ForEach(Array(stride(from: 48, through: 72, by: 1)), id: \.self) { p in
                                 Text(NoteNames.name(p)).tag(p)
                             }
                         }
                     }
-                    Toggle("Hände tauschen", isOn: $engine.swapHands)
-                    Toggle("Andere Hand ausblenden", isOn: $engine.hideOtherHand)
-                } label: { Label("Hände", systemImage: "hand.raised") }
+                    Toggle(L10n.t("Swap Hands", de: "Hände tauschen"), isOn: $engine.swapHands)
+                    Toggle(L10n.t("Hide Other Hand", de: "Andere Hand ausblenden"), isOn: $engine.hideOtherHand)
+                } label: { Label(L10n.t("Hands", de: "Hände"), systemImage: "hand.raised") }
                 .fixedSize()
 
                 Menu {
-                    Picker("Klang", selection: Binding(get: { engine.sound }, set: { engine.setSound($0) })) {
+                    Picker(L10n.t("Sound", de: "Klang"), selection: Binding(get: { engine.sound }, set: { engine.setSound($0) })) {
                         ForEach(PianoSound.allCases) { Text($0.name).tag($0) }
                     }
-                    Picker("Klaviatur", selection: $engine.keyboardSize) {
-                        ForEach(KeyboardSize.allCases) { Text($0.rawValue).tag($0) }
+                    Picker(L10n.t("Keyboard", de: "Klaviatur"), selection: $engine.keyboardSize) {
+                        ForEach(KeyboardSize.allCases) { Text($0.label).tag($0) }
                     }
-                    Toggle("Akkordnamen anzeigen", isOn: $engine.showChords)
-                    Toggle("Konzert-Modus (keine Hilfen)", isOn: $engine.concertMode)
-                    Toggle("Eigene Tasten über Mac hörbar", isOn: $engine.playOwnNotes)
-                    Toggle("Fernbedienung über tiefste Tasten (A0/H0/C1)", isOn: $engine.midiRemote)
+                    Toggle(L10n.t("Show Chord Names", de: "Akkordnamen anzeigen"), isOn: $engine.showChords)
+                    Toggle(L10n.t("Concert Mode (no guides)", de: "Konzert-Modus (keine Hilfen)"), isOn: $engine.concertMode)
+                    Toggle(L10n.t("Play own keys through Mac audio", de: "Eigene Tasten über Mac hörbar"), isOn: $engine.playOwnNotes)
+                    Toggle(L10n.t("Remote control via lowest keys (A0/B0/C1)", de: "Fernbedienung über tiefste Tasten (A0/H0/C1)"), isOn: $engine.midiRemote)
                     Divider()
-                    Toggle("Mikrofon-Erkennung (akustisches Klavier, einstimmig)", isOn: $micEnabled)
-                } label: { Label("Mehr", systemImage: "slider.horizontal.3") }
+                    Toggle(L10n.t("Microphone pitch detection (acoustic piano, monophonic)", de: "Mikrofon-Erkennung (akustisches Klavier, einstimmig)"), isOn: $micEnabled)
+                } label: { Label(L10n.t("More", de: "Mehr"), systemImage: "slider.horizontal.3") }
                 .fixedSize()
 
                 Button { showMixer = true } label: { Image(systemName: "dial.medium") }
@@ -539,13 +569,14 @@ struct InputStatus: View {
             Circle().fill(sources.isEmpty && !mic ? Color.orange : Color.green).frame(width: 8, height: 8)
             Text(text).font(.caption).foregroundStyle(.secondary).lineLimit(1)
         }
-        .help("MIDI-Keyboard per USB/Bluetooth wird automatisch erkannt. Ohne Keyboard: Mac-Tastatur A W S E D F T G Z H U J K, Oktave X / C.")
+        .help(L10n.t("USB/Bluetooth MIDI keyboards are detected automatically. Without a keyboard: Mac keys A W S E D F T G Y H U J K, octave X / C.",
+                     de: "MIDI-Keyboard per USB/Bluetooth wird automatisch erkannt. Ohne Keyboard: Mac-Tastatur A W S E D F T G Z H U J K, Oktave X / C."))
     }
     private var text: String {
         var parts: [String] = []
         if !sources.isEmpty { parts.append(sources.joined(separator: ", ")) }
-        if mic { parts.append("🎤 Mikrofon") }
-        if parts.isEmpty { parts.append("Mac-Tastatur (Oktave \(octave))") }
+        if mic { parts.append(L10n.t("🎤 Microphone", de: "🎤 Mikrofon")) }
+        if parts.isEmpty { parts.append(L10n.t("Mac Keyboard (Octave \(octave))", de: "Mac-Tastatur (Oktave \(octave))")) }
         return parts.joined(separator: " · ")
     }
 }
@@ -556,14 +587,15 @@ struct MixerPopover: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Mixer").font(.headline)
-            slider("Begleitung", value: Binding(get: { engine.accompVolume }, set: { engine.accompVolume = $0 }))
-            slider("Deine Tasten", value: Binding(get: { engine.ownVolume }, set: { engine.ownVolume = $0 }))
-            slider("Metronom", value: Binding(get: { engine.clickVolume }, set: { engine.clickVolume = $0 }))
+            slider(L10n.t("Backing", de: "Begleitung"), value: Binding(get: { engine.accompVolume }, set: { engine.accompVolume = $0 }))
+            slider(L10n.t("Your Keys", de: "Deine Tasten"), value: Binding(get: { engine.ownVolume }, set: { engine.ownVolume = $0 }))
+            slider(L10n.t("Metronome", de: "Metronom"), value: Binding(get: { engine.clickVolume }, set: { engine.clickVolume = $0 }))
             Divider()
             VStack(alignment: .leading) {
-                Text("Latenz-Ausgleich: \(Int(latency)) ms").font(.caption)
+                Text(L10n.t("Latency compensation: \(Int(latency)) ms", de: "Latenz-Ausgleich: \(Int(latency)) ms")).font(.caption)
                 Slider(value: $latency, in: 0...200, step: 5)
-                Text("Wenn dir „zu spät“ angezeigt wird, obwohl du im Takt bist: hochdrehen.")
+                Text(L10n.t("If notes register as \"too late\" while you're on beat, increase this.",
+                            de: "Wenn dir „zu spät“ angezeigt wird, obwohl du im Takt bist: hochdrehen."))
                     .font(.caption2).foregroundStyle(.secondary)
             }
         }
@@ -601,15 +633,15 @@ struct SectionPopover: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Abschnitte üben").font(.headline)
+            Text(L10n.t("Practice Sections", de: "Abschnitte üben")).font(.headline)
             HStack {
-                Stepper("Takt \(from)", value: $from, in: 1...bars)
-                Stepper("bis \(max(to, from))", value: Binding(get: { max(to, from) }, set: { to = $0 }), in: from...max(from, bars))
+                Stepper(L10n.t("Bar \(from)", de: "Takt \(from)"), value: $from, in: 1...bars)
+                Stepper(L10n.t("to \(max(to, from))", de: "bis \(max(to, from))"), value: Binding(get: { max(to, from) }, set: { to = $0 }), in: from...max(from, bars))
             }
-            Button("Takt \(from)–\(max(to, from)) loopen") { engine.loopBars(from - 1, max(to, from) - 1) }
+            Button(L10n.t("Loop bars \(from)–\(max(to, from))", de: "Takt \(from)–\(max(to, from)) loopen")) { engine.loopBars(from - 1, max(to, from) - 1) }
                 .buttonStyle(.borderedProminent)
             Divider()
-            Text("Phrasen (4 Takte) – rot = Fehler").font(.subheadline)
+            Text(L10n.t("Phrases (4 bars) – red = mistakes", de: "Phrasen (4 Takte) – rot = Fehler")).font(.subheadline)
             ScrollView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 84))], spacing: 6) {
                     ForEach(chunks) { c in
@@ -617,8 +649,8 @@ struct SectionPopover: View {
                             engine.loopBars(c.a, c.b)
                         } label: {
                             VStack(spacing: 1) {
-                                Text("T. \(c.a + 1)–\(c.b + 1)").font(.caption.bold())
-                                Text(c.errors > 0 ? "\(c.errors) Fehler" : "–").font(.caption2)
+                                Text(L10n.t("B. \(c.a + 1)–\(c.b + 1)", de: "T. \(c.a + 1)–\(c.b + 1)")).font(.caption.bold())
+                                Text(c.errors > 0 ? L10n.t("\(c.errors) err", de: "\(c.errors) Fehler") : "–").font(.caption2)
                             }
                             .frame(maxWidth: .infinity)
                         }
@@ -629,12 +661,12 @@ struct SectionPopover: View {
             .frame(maxHeight: 180)
             Divider()
             HStack {
-                Button { engine.loopHardestSection() } label: { Label("Problemstelle (B)", systemImage: "target") }
+                Button { engine.loopHardestSection() } label: { Label(L10n.t("Hardest Spot (B)", de: "Problemstelle (B)"), systemImage: "target") }
                     .disabled(engine.hardestBar == nil)
                 Spacer()
-                Button("Loop entfernen") { engine.clearLoop() }
+                Button(L10n.t("Clear Loop", de: "Loop entfernen")) { engine.clearLoop() }
             }
-            Toggle("Tempo-Trainer (+5 % nach sauberem Durchgang)", isOn: $engine.autoTempo)
+            Toggle(L10n.t("Tempo trainer (+5% after clean pass)", de: "Tempo-Trainer (+5 % nach sauberem Durchgang)"), isOn: $engine.autoTempo)
                 .font(.caption)
         }
         .padding()
@@ -689,7 +721,8 @@ struct ProgressBar: View {
                     })
                 }
                 .frame(height: 18)
-                Text("Takt \(max(1, engine.currentBar))/\(max(engine.song.barTimes.count, 1))")
+                Text(L10n.t("Bar \(max(1, engine.currentBar))/\(max(engine.song.barTimes.count, 1))",
+                            de: "Takt \(max(1, engine.currentBar))/\(max(engine.song.barTimes.count, 1))"))
                     .monospacedDigit().font(.caption).frame(width: 82, alignment: .trailing)
                 Text(formatTime(engine.song.duration)).monospacedDigit().font(.caption)
             }
@@ -709,15 +742,15 @@ struct StatsHUD: View {
         TimelineView(.animation(minimumInterval: 0.08)) { _ in
             HStack(spacing: 20) {
                 if engine.waiting && !engine.waitingNames.isEmpty {
-                    Label("Spiel jetzt: " + engine.waitingNames.joined(separator: " + "), systemImage: "hand.point.down.fill")
+                    Label(L10n.t("Play now: ", de: "Spiel jetzt: ") + engine.waitingNames.joined(separator: " + "), systemImage: "hand.point.down.fill")
                         .font(.title3.bold()).foregroundStyle(.yellow)
                 } else if !engine.isPlaying && !engine.finished {
-                    Label("Drück Start oder die Leertaste", systemImage: "play.circle").foregroundStyle(.secondary)
+                    Label(L10n.t("Press Start or Space", de: "Drück Start oder die Leertaste"), systemImage: "play.circle").foregroundStyle(.secondary)
                 } else if let h = engine.currentHarmony, h.rootPC != nil {
-                    Text("Akkord: \(h.chord)").font(.headline)
+                    Text(L10n.t("Chord: \(h.chord)", de: "Akkord: \(h.chord)")).font(.headline)
                 }
                 if engine.mode != .listen, let a = engine.accuracy {
-                    Text("\(Int(a * 100)) % richtig").font(.headline).foregroundStyle(a >= 0.85 ? Color.hitGreen : .orange)
+                    Text(L10n.t("\(Int(a * 100))% accurate", de: "\(Int(a * 100)) % richtig")).font(.headline).foregroundStyle(a >= 0.85 ? Color.hitGreen : .orange)
                 }
             }
             .frame(height: 34)
@@ -729,12 +762,12 @@ struct StatsHUD: View {
             VStack(spacing: 6) {
                 HStack(spacing: 16) {
                     if engine.mode != .listen && !engine.concertMode {
-                        stat("Punkte", "\(engine.score)", .gold)
+                        stat(L10n.t("Score", de: "Punkte"), "\(engine.score)", .gold)
                         stat("Combo", "×\(engine.combo)", engine.combo >= 10 ? .gold : .white)
-                        stat("Treffer", "\(engine.hits)/\(engine.userNoteCount)", .hitGreen)
-                        if engine.mode.continuous { stat("Verpasst", "\(engine.misses)", .missRed) }
-                        stat("Falsch", "\(engine.wrongCount)", .orange)
-                        stat("Genauigkeit", engine.accuracy.map { "\(Int($0 * 100)) %" } ?? "–", .white)
+                        stat(L10n.t("Hits", de: "Treffer"), "\(engine.hits)/\(engine.userNoteCount)", .hitGreen)
+                        if engine.mode.continuous { stat(L10n.t("Missed", de: "Verpasst"), "\(engine.misses)", .missRed) }
+                        stat(L10n.t("Wrong", de: "Falsch"), "\(engine.wrongCount)", .orange)
+                        stat(L10n.t("Accuracy", de: "Genauigkeit"), engine.accuracy.map { "\(Int($0 * 100))%" } ?? "–", .white)
                     }
                     if engine.showChords, let h = engine.currentHarmony, h.rootPC != nil, !engine.concertMode {
                         VStack(spacing: 1) {
@@ -746,18 +779,18 @@ struct StatsHUD: View {
                         }
                     }
                     if engine.showChords, !engine.pressed.isEmpty, let played = engine.playedChordName {
-                        stat("Du greifst", played, .white)
+                        stat(L10n.t("Playing", de: "Du greifst"), played, .white)
                     }
                     if let dyn = engine.dynamicsLabel, !engine.pressed.isEmpty {
-                        stat("Dynamik", dyn, .purple)
+                        stat(L10n.t("Dynamics", de: "Dynamik"), dyn, .purple)
                     }
                     if engine.waiting && !engine.waitingNames.isEmpty {
-                        Label("Spiel: " + engine.waitingNames.joined(separator: " + "), systemImage: "hand.point.down.fill")
+                        Label(L10n.t("Play: ", de: "Spiel: ") + engine.waitingNames.joined(separator: " + "), systemImage: "hand.point.down.fill")
                             .font(.headline)
                             .foregroundStyle(.yellow)
                     }
                     if !engine.isPlaying && !engine.finished {
-                        Label("Leertaste = Start", systemImage: "play.circle").font(.caption).foregroundStyle(.secondary)
+                        Label(L10n.t("Space = Start", de: "Leertaste = Start"), systemImage: "play.circle").font(.caption).foregroundStyle(.secondary)
                     }
                     if engine.isRecording {
                         Label("REC", systemImage: "record.circle.fill").font(.caption.bold()).foregroundStyle(.red)
@@ -820,7 +853,7 @@ struct ResultView: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Text("Song geschafft").font(.title.bold())
+            Text(L10n.t("Song Complete", de: "Song geschafft")).font(.title.bold())
             if let r = engine.lastResult, let a = r.accuracy {
                 HStack(spacing: 8) {
                     ForEach(0..<3, id: \.self) { k in
@@ -836,45 +869,46 @@ struct ResultView: View {
                 Text(verdict(a)).foregroundStyle(.secondary)
                 Grid(horizontalSpacing: 26, verticalSpacing: 8) {
                     GridRow {
-                        cell("\(r.score)", "Punkte")
-                        cell("×\(r.maxCombo)", "Beste Combo")
-                        cell("\(Int((r.tempo * 100).rounded())) %", "Tempo")
+                        cell("\(r.score)", L10n.t("Score", de: "Punkte"))
+                        cell("×\(r.maxCombo)", L10n.t("Best Combo", de: "Beste Combo"))
+                        cell("\(Int((r.tempo * 100).rounded()))%", "Tempo")
                     }
                     GridRow {
-                        cell("\(engine.hits)", "Treffer")
-                        cell("\(engine.misses)", "Verpasst")
-                        cell("\(engine.wrongCount)", "Falsch")
+                        cell("\(engine.hits)", L10n.t("Hits", de: "Treffer"))
+                        cell("\(engine.misses)", L10n.t("Missed", de: "Verpasst"))
+                        cell("\(engine.wrongCount)", L10n.t("Wrong", de: "Falsch"))
                     }
                     GridRow {
-                        cell(r.rightAcc.map { "\(Int($0 * 100)) %" } ?? "–", "Rechte Hand")
-                        cell(r.leftAcc.map { "\(Int($0 * 100)) %" } ?? "–", "Linke Hand")
-                        cell(r.avgOffsetMs.map { String(format: "%+.0f ms", $0) } ?? "–", "Ø Timing")
+                        cell(r.rightAcc.map { "\(Int($0 * 100))%" } ?? "–", L10n.t("Right Hand", de: "Rechte Hand"))
+                        cell(r.leftAcc.map { "\(Int($0 * 100))%" } ?? "–", L10n.t("Left Hand", de: "Linke Hand"))
+                        cell(r.avgOffsetMs.map { String(format: "%+.0f ms", $0) } ?? "–", L10n.t("Avg Timing", de: "Ø Timing"))
                     }
                 }
                 if let off = r.avgOffsetMs {
                     Text(timingTip(off, early: r.early, late: r.late)).font(.callout).multilineTextAlignment(.center)
                 }
-                if let best { Text("Bisheriger Bestwert: \(Int(best * 100)) %").font(.caption).foregroundStyle(.secondary) }
+                if let best { Text(L10n.t("Previous best: \(Int(best * 100))%", de: "Bisheriger Bestwert: \(Int(best * 100)) %")).font(.caption).foregroundStyle(.secondary) }
                 if a >= 0.9 && r.tempo < 1.0 {
-                    Text("Nächster Schritt: Tempo auf \(Int(min(1.0, r.tempo + 0.1) * 100)) %.").font(.callout)
+                    Text(L10n.t("Next step: raise tempo to \(Int(min(1.0, r.tempo + 0.1) * 100))%.",
+                                de: "Nächster Schritt: Tempo auf \(Int(min(1.0, r.tempo + 0.1) * 100)) %.")).font(.callout)
                 }
             } else {
-                Text("Durchgehört. Jetzt selbst spielen?").foregroundStyle(.secondary)
+                Text(L10n.t("Finished listening. Ready to play it yourself?", de: "Durchgehört. Jetzt selbst spielen?")).foregroundStyle(.secondary)
             }
             HStack {
-                Button("Fertig") { dismiss() }
+                Button(L10n.t("Done", de: "Fertig")) { dismiss() }
                 if engine.hardestBar != nil {
-                    Button("Problemstelle üben") {
+                    Button(L10n.t("Practice Hardest Spot", de: "Problemstelle üben")) {
                         dismiss()
                         engine.loopHardestSection()
                         engine.togglePlay()
                     }
                 }
                 if engine.hasRecording {
-                    Button(saved ? "Gespeichert ✓" : "Aufnahme speichern") { saveRecording(); saved = true }
+                    Button(saved ? L10n.t("Saved ✓", de: "Gespeichert ✓") : L10n.t("Save Recording", de: "Aufnahme speichern")) { saveRecording(); saved = true }
                         .disabled(saved)
                 }
-                Button("Nochmal") {
+                Button(L10n.t("Play Again", de: "Nochmal")) {
                     dismiss()
                     engine.restart()
                     engine.togglePlay()
@@ -904,17 +938,17 @@ struct ResultView: View {
 
     private func verdict(_ a: Double) -> String {
         switch a {
-        case 0.97...: return "Wow, fehlerfrei! Bereit fürs nächste Level. 🌟"
-        case 0.9..<0.97: return "Toll gespielt – fast perfekt! 👍"
-        case 0.7..<0.9: return "Gut gemacht! Übe die rote Stelle noch mal, dann sitzt es."
-        default: return "Nicht aufgeben! Langsamer spielen (Warte-Modus) und dann Schritt für Schritt schneller. 💪"
+        case 0.97...: return L10n.t("Flawless! Ready for the next level. 🌟", de: "Wow, fehlerfrei! Bereit fürs nächste Level. 🌟")
+        case 0.9..<0.97: return L10n.t("Great playing – almost perfect! 👍", de: "Toll gespielt – fast perfekt! 👍")
+        case 0.7..<0.9: return L10n.t("Nice work! Loop the red spot once more to lock it in.", de: "Gut gemacht! Übe die rote Stelle noch mal, dann sitzt es.")
+        default: return L10n.t("Keep going! Slow down in Wait Mode and build up step by step. 💪", de: "Nicht aufgeben! Langsamer spielen (Warte-Modus) und dann Schritt für Schritt schneller. 💪")
         }
     }
 
     private func timingTip(_ off: Double, early: Int, late: Int) -> String {
-        if abs(off) < 25 { return "Timing sitzt: im Schnitt nur \(Int(abs(off))) ms daneben." }
+        if abs(off) < 25 { return L10n.t("Solid timing: only \(Int(abs(off))) ms off on average.", de: "Timing sitzt: im Schnitt nur \(Int(abs(off))) ms daneben.") }
         return off < 0
-            ? "Du eilst: \(early)× zu früh. Metronom an und bewusst warten."
-            : "Du schleppst: \(late)× zu spät. Vorausschauen – Blick eine Note weiter."
+            ? L10n.t("Rushing: \(early)× early. Turn on the metronome and wait deliberately.", de: "Du eilst: \(early)× zu früh. Metronom an und bewusst warten.")
+            : L10n.t("Dragging: \(late)× late. Read ahead – keep your eyes one note in front.", de: "Du schleppst: \(late)× zu spät. Vorausschauen – Blick eine Note weiter.")
     }
 }

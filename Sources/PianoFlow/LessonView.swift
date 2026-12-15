@@ -164,16 +164,22 @@ enum LessonPlan {
 // MARK: - KI-Lehrer (Chat AI / Gemini)
 
 enum TeacherAI {
-    static let system = """
-    Du bist ein moderner, ermutigender Klavierlehrer im Stil von Flowkey und PianoSecrets: Du erklärst Stücke \
-    Schritt für Schritt – Rhythmus, Melodie, Akkorde und Hände. Antworte auf Deutsch, in der Du-Form, motivierend, \
-    kurz und präzise mit Taktnummern. Maximal 150 Wörter.
-    """
+    static var system: String {
+        L10n.t("""
+        You are an encouraging modern piano teacher: explain pieces step by step – rhythm, melody, chords, and hands. \
+        Reply in English, friendly, concise, and concrete with bar numbers. Maximum 150 words.
+        """, de: """
+        Du bist ein moderner, ermutigender Klavierlehrer im Stil von Flowkey und PianoSecrets: Du erklärst Stücke \
+        Schritt für Schritt – Rhythmus, Melodie, Akkorde und Hände. Antworte auf Deutsch, in der Du-Form, motivierend, \
+        kurz und präzise mit Taktnummern. Maximal 150 Wörter.
+        """)
+    }
 
     static func ask(_ prompt: String) async -> String {
         if let r = try? await chatAI(prompt), !r.isEmpty { return r }
-        if let r = gemini(prompt), !r.isEmpty { return r + "\n\n_(Antwort von Gemini)_" }
-        return "Der KI-Lehrer ist gerade nicht erreichbar. Prüfe die Internetverbindung."
+        if let r = gemini(prompt), !r.isEmpty { return r + L10n.t("\n\n_(Answer by Gemini)_", de: "\n\n_(Antwort von Gemini)_") }
+        return L10n.t("The AI teacher is currently unavailable. Check your internet connection or local CLI setup.",
+                      de: "Der KI-Lehrer ist gerade nicht erreichbar. Prüfe die Internetverbindung.")
     }
 
     private static func run(_ path: String, _ args: [String], cwd: String? = nil) -> String? {
@@ -268,7 +274,7 @@ final class TeacherModel: ObservableObject {
             let r = await Task.detached { await TeacherAI.ask(prompt) }.value
             answers[key] = r
             loading.remove(key)
-            if !r.hasPrefix("Der KI-Lehrer ist gerade nicht erreichbar") {
+            if !r.hasPrefix("Der KI-Lehrer ist gerade nicht erreichbar") && !r.hasPrefix("The AI teacher is currently unavailable") {
                 try? r.write(to: file(key), atomically: true, encoding: .utf8)
             }
         }
@@ -380,13 +386,14 @@ struct LessonView: View {
         HStack(spacing: 10) {
             Image(systemName: "keyboard").font(.title3)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Kein MIDI-Keyboard? Spiel mit der Tastatur:").font(.caption.bold())
-                Text("A S D F G H J K = C D E F G A H C  ·  W E T Z U = schwarze Tasten  ·  X / C = Oktave runter / hoch")
+                Text(L10n.t("No MIDI keyboard? Play with your Mac keyboard:", de: "Kein MIDI-Keyboard? Spiel mit der Tastatur:")).font(.caption.bold())
+                Text(L10n.t("A S D F G H J K = C D E F G A B C  ·  W E T Y U = black keys  ·  X / C = octave down / up",
+                            de: "A S D F G H J K = C D E F G A H C  ·  W E T Z U = schwarze Tasten  ·  X / C = Oktave runter / hoch"))
                     .font(.caption.monospaced())
             }
             Button { hideKeyboardHint = true } label: { Image(systemName: "xmark.circle.fill") }
                 .buttonStyle(.plain).foregroundStyle(.secondary)
-                .help("Hinweis ausblenden")
+                .help(L10n.t("Hide hint", de: "Hinweis ausblenden"))
         }
         .padding(.horizontal, 12).padding(.vertical, 7)
         .background(Capsule().fill(Color.black.opacity(0.75)))
@@ -419,14 +426,16 @@ struct LessonView: View {
         engine.onFinished = { [weak e = engine, weak lib = library] r in
             lib?.record(songID: id, title: t, result: r, seconds: e?.takePracticeSeconds() ?? 0, mode: r.mode)
             if (r.accuracy ?? 0) >= 0.85 {
-                e?.showBanner("Abschnitt gemeistert! ★★★")
+                e?.showBanner(L10n.t("Section mastered! ★★★", de: "Abschnitt gemeistert! ★★★"))
             }
         }
         // Jeder sauber geschaffte Loop-Durchgang wird gefeiert
         engine.onPassCompleted = { [weak e = engine] acc in
             guard acc >= 0.9 else { return }
             confetti += 1
-            e?.showBanner(acc >= 0.99 ? "Fehlerfrei! 🎉 Weiter mit „Weiter →“" : "Geschafft – \(Int(acc * 100)) % richtig! 🎉")
+            e?.showBanner(acc >= 0.99
+                          ? L10n.t("Flawless! 🎉 Click \"Next →\" to continue", de: "Fehlerfrei! 🎉 Weiter mit „Weiter →“")
+                          : L10n.t("Nailed it – \(Int(acc * 100))% accurate! 🎉", de: "Geschafft – \(Int(acc * 100)) % richtig! 🎉"))
         }
 
         // Tastatursteuerung: Pfeil links (Takte zurück), Pfeil rechts (Takte vor), Leertaste (Play/Pause)
@@ -485,7 +494,7 @@ struct LessonView: View {
                 }
                 .buttonStyle(.bordered)
                 .disabled(fromBarIndex <= 0)
-                .help("Vorherige Takte (Pfeiltaste links)")
+                .help(L10n.t("Previous bars (Left Arrow)", de: "Vorherige Takte (Pfeiltaste links)"))
 
                 Button {
                     showBarPicker = true
@@ -496,10 +505,10 @@ struct LessonView: View {
 
                         if loopActive {
                             if fromBarIndex == toBarIndex {
-                                Text("Takt \(fromBarIndex + 1)")
+                                Text(L10n.t("Bar \(fromBarIndex + 1)", de: "Takt \(fromBarIndex + 1)"))
                                     .font(.subheadline.bold())
                             } else {
-                                Text("Takt \(fromBarIndex + 1)–\(toBarIndex + 1)")
+                                Text(L10n.t("Bars \(fromBarIndex + 1)–\(toBarIndex + 1)", de: "Takt \(fromBarIndex + 1)–\(toBarIndex + 1)"))
                                     .font(.subheadline.bold())
                             }
                             if !chordName(fromBarIndex).isEmpty {
@@ -508,11 +517,11 @@ struct LessonView: View {
                                     .foregroundStyle(Color.orange)
                             }
                         } else {
-                            Text("Ganzer Song")
+                            Text(L10n.t("Full Song", de: "Ganzer Song"))
                                 .font(.subheadline.bold())
                         }
 
-                        Text("von \(barsCount)")
+                        Text(L10n.t("of \(barsCount)", de: "von \(barsCount)"))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
 
@@ -537,15 +546,15 @@ struct LessonView: View {
                 }
                 .buttonStyle(.bordered)
                 .disabled(toBarIndex >= barsCount - 1)
-                .help("Nächste Takte (Pfeiltaste rechts)")
+                .help(L10n.t("Next bars (Right Arrow)", de: "Nächste Takte (Pfeiltaste rechts)"))
 
                 // Schnelle Takt-Längen
                 HStack(spacing: 4) {
-                    Button("Ganzer Song") {
+                    Button(L10n.t("Full Song", de: "Ganzer Song")) {
                         loopActive = false
                         engine.clearLoop()
                         engine.restart()
-                        engine.showBanner("Ganzen Song")
+                        engine.showBanner(L10n.t("Full Song", de: "Ganzen Song"))
                     }
                     .font(.caption)
                     .buttonStyle(.bordered)
@@ -558,10 +567,10 @@ struct LessonView: View {
             // Ansichts-Wahl & Optionen
             HStack(spacing: 8) {
                 HStack(spacing: 2) {
-                    viewTabButton("Noten", mode: .sheet, icon: "music.note")
-                    viewTabButton("Wasserfall", mode: .waterfall, icon: "water.waves")
-                    viewTabButton("Beides", mode: .both, icon: "rectangle.split.2x1")
-                    viewTabButton("Ganzes Blatt", mode: .page, icon: "doc.richtext")
+                    viewTabButton(L10n.t("Sheet", de: "Noten"), mode: .sheet, icon: "music.note")
+                    viewTabButton(L10n.t("Waterfall", de: "Wasserfall"), mode: .waterfall, icon: "water.waves")
+                    viewTabButton(L10n.t("Both", de: "Beides"), mode: .both, icon: "rectangle.split.2x1")
+                    viewTabButton(L10n.t("Full Score", de: "Ganzes Blatt"), mode: .page, icon: "doc.richtext")
                 }
                 .padding(2)
                 .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.06)))
@@ -569,7 +578,7 @@ struct LessonView: View {
                 Button {
                     showTeacher = true
                 } label: {
-                    Label("KI-Tipp", systemImage: "sparkles")
+                    Label(L10n.t("AI Tip", de: "KI-Tipp"), systemImage: "sparkles")
                         .font(.caption)
                 }
                 .buttonStyle(.bordered)
@@ -582,7 +591,7 @@ struct LessonView: View {
                         .font(.caption)
                 }
                 .buttonStyle(.bordered)
-                .help("Mixer & Audio")
+                .help(L10n.t("Mixer & Audio", de: "Mixer & Audio"))
             }
         }
         .padding(.horizontal, 14)
@@ -618,9 +627,9 @@ struct LessonView: View {
         HStack(spacing: 20) {
             // 1. Hand-Auswahl (Große, verständliche Buttons)
             HStack(spacing: 6) {
-                handButton("Rechts", hand: .right, icon: "hand.point.right.fill")
-                handButton("Links", hand: .left, icon: "hand.point.left.fill")
-                handButton("Beide", hand: .both, icon: "hands.sparkles.fill")
+                handButton(L10n.t("Right", de: "Rechts"), hand: .right, icon: "hand.point.right.fill")
+                handButton(L10n.t("Left", de: "Links"), hand: .left, icon: "hand.point.left.fill")
+                handButton(L10n.t("Both", de: "Beide"), hand: .both, icon: "hands.sparkles.fill")
             }
 
             Spacer()
@@ -640,7 +649,7 @@ struct LessonView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(engine.isPlaying ? Color.orange : Color.green)
-                .help("Start / Pause (Leertaste)")
+                .help(L10n.t("Start / Pause (Space)", de: "Start / Pause (Leertaste)"))
 
                 Button {
                     engine.restart()
@@ -650,7 +659,7 @@ struct LessonView: View {
                         .frame(width: 38, height: 38)
                 }
                 .buttonStyle(.bordered)
-                .help("Von vorn beginnen (R)")
+                .help(L10n.t("Restart from beginning (R)", de: "Von vorn beginnen (R)"))
             }
 
             Spacer()
@@ -663,7 +672,7 @@ struct LessonView: View {
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: engine.mode == .wait ? "hourglass" : "play.circle.fill")
-                        Text(engine.mode == .wait ? "Warten auf Taste" : "Flüssig spielen")
+                        Text(engine.mode == .wait ? L10n.t("Wait for Key", de: "Warten auf Taste") : L10n.t("Play Fluidly", de: "Flüssig spielen"))
                     }
                     .font(.subheadline.weight(.semibold))
                     .padding(.horizontal, 10)
@@ -681,24 +690,24 @@ struct LessonView: View {
 
                 // Beschriftung der Noten (Namen, Do-Re-Mi, Fingersatz …)
                 Menu {
-                    Picker("Beschriftung", selection: $engine.labelMode) {
-                        ForEach(LabelMode.allCases) { Text($0.rawValue).tag($0) }
+                    Picker(L10n.t("Labels", de: "Beschriftung"), selection: $engine.labelMode) {
+                        ForEach(LabelMode.allCases) { Text($0.label).tag($0) }
                     }
                     .pickerStyle(.inline)
                     Divider()
-                    Picker("Notenbild", selection: $engine.kidNotes) {
-                        Text("Klassisch (wie gedruckt)").tag(false)
-                        Text("Kindernoten (Namen im Notenkopf)").tag(true)
+                    Picker(L10n.t("Notation Style", de: "Notenbild"), selection: $engine.kidNotes) {
+                        Text(L10n.t("Classic (engraved)", de: "Klassisch (wie gedruckt)")).tag(false)
+                        Text(L10n.t("Beginner Notes (names in noteheads)", de: "Kindernoten (Namen im Notenkopf)")).tag(true)
                     }
                     .pickerStyle(.inline)
                 } label: {
-                    Label(engine.labelMode == .none ? "Ohne Namen" : engine.labelMode.rawValue, systemImage: "textformat.abc")
+                    Label(engine.labelMode == .none ? L10n.t("No Labels", de: "Ohne Namen") : engine.labelMode.label, systemImage: "textformat.abc")
                         .font(.subheadline.weight(.semibold))
                 }
                 .menuStyle(.button)
                 .fixedSize()
                 .frame(height: 38)
-                .help("Was in den Noten und auf den Tasten steht")
+                .help(L10n.t("Labels shown on notes and keys", de: "Was in den Noten und auf den Tasten steht"))
 
                 // Metronom
                 Button {
@@ -710,14 +719,14 @@ struct LessonView: View {
                 }
                 .buttonStyle(.bordered)
                 .tint(engine.metronome ? .yellow : .secondary)
-                .help(engine.metronome ? "Metronom aus (M)" : "Metronom an (M)")
+                .help(engine.metronome ? L10n.t("Metronome off (M)", de: "Metronom aus (M)") : L10n.t("Metronome on (M)", de: "Metronom an (M)"))
 
                 // Weiter zum nächsten Takt
                 Button {
                     goToNextBar()
                 } label: {
                     HStack(spacing: 6) {
-                        Text("Weiter")
+                        Text(L10n.t("Next", de: "Weiter"))
                         Image(systemName: "arrow.right")
                     }
                     .font(.subheadline.bold())
@@ -754,8 +763,11 @@ struct LessonView: View {
         return Button {
             engine.handSelection = hand
             engine.restart()
-            engine.showBanner(hand == .left ? "Nur linke Hand – die rechte spielt die App" :
-                              hand == .right ? "Nur rechte Hand – die linke spielt die App" : "Beide Hände")
+            engine.showBanner(hand == .left
+                              ? L10n.t("Left hand only – app plays the right hand", de: "Nur linke Hand – die rechte spielt die App")
+                              : hand == .right
+                              ? L10n.t("Right hand only – app plays the left hand", de: "Nur rechte Hand – die linke spielt die App")
+                              : L10n.t("Both hands", de: "Beide Hände"))
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: icon)
@@ -778,14 +790,14 @@ struct LessonView: View {
     private var barPickerPopoverView: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("Takte zum Üben auswählen")
+                Text(L10n.t("Select bars to practice", de: "Takte zum Üben auswählen"))
                     .font(.headline)
                 Spacer()
-                Button("Ganzen Song spielen") {
+                Button(L10n.t("Play Full Song", de: "Ganzen Song spielen")) {
                     loopActive = false
                     engine.clearLoop()
                     engine.restart()
-                    engine.showBanner("Ganzen Song")
+                    engine.showBanner(L10n.t("Full Song", de: "Ganzen Song"))
                     showBarPicker = false
                 }
                 .buttonStyle(.bordered)
@@ -793,13 +805,13 @@ struct LessonView: View {
 
             // 1. Schnell-Längen: 1 Takt, 2 Takte, 4 Takte, 8 Takte
             HStack(spacing: 8) {
-                Text("Länge:")
+                Text(L10n.t("Length:", de: "Länge:"))
                     .font(.caption.bold())
                     .foregroundStyle(.secondary)
-                quickLengthBtn("1 Takt", count: 1)
-                quickLengthBtn("2 Takte", count: 2)
-                quickLengthBtn("4 Takte", count: 4)
-                quickLengthBtn("8 Takte", count: 8)
+                quickLengthBtn(L10n.t("1 bar", de: "1 Takt"), count: 1)
+                quickLengthBtn(L10n.t("2 bars", de: "2 Takte"), count: 2)
+                quickLengthBtn(L10n.t("4 bars", de: "4 Takte"), count: 4)
+                quickLengthBtn(L10n.t("8 bars", de: "8 Takte"), count: 8)
             }
 
             Divider()
@@ -807,7 +819,7 @@ struct LessonView: View {
             // 2. Taktbereich einstellen
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Von Takt: \(fromBarIndex + 1)").font(.caption.bold())
+                    Text(L10n.t("From bar: \(fromBarIndex + 1)", de: "Von Takt: \(fromBarIndex + 1)")).font(.caption.bold())
                     Stepper("", onIncrement: {
                         if fromBarIndex < barsCount - 1 {
                             setBarRange(from: fromBarIndex + 1, to: max(fromBarIndex + 1, toBarIndex))
@@ -821,7 +833,7 @@ struct LessonView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Bis Takt: \(toBarIndex + 1)").font(.caption.bold())
+                    Text(L10n.t("To bar: \(toBarIndex + 1)", de: "Bis Takt: \(toBarIndex + 1)")).font(.caption.bold())
                     Stepper("", onIncrement: {
                         if toBarIndex < barsCount - 1 {
                             setBarRange(from: fromBarIndex, to: toBarIndex + 1)
@@ -835,14 +847,14 @@ struct LessonView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Ausgewählt:").font(.caption).foregroundStyle(.secondary)
-                    Text("\(toBarIndex - fromBarIndex + 1) Takte").font(.caption.bold()).foregroundStyle(Color.orange)
+                    Text(L10n.t("Selected:", de: "Ausgewählt:")).font(.caption).foregroundStyle(.secondary)
+                    Text(L10n.t("\(toBarIndex - fromBarIndex + 1) bars", de: "\(toBarIndex - fromBarIndex + 1) Takte")).font(.caption.bold()).foregroundStyle(Color.orange)
                 }
             }
 
             if !analysis.phrases.isEmpty {
                 Divider()
-                Text("Abschnitte aus dem Song:").font(.caption.bold()).foregroundStyle(.secondary)
+                Text(L10n.t("Song sections:", de: "Abschnitte aus dem Song:")).font(.caption.bold()).foregroundStyle(.secondary)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
                         ForEach(analysis.phrases) { p in
@@ -854,7 +866,7 @@ struct LessonView: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     HStack {
                                         Text(p.label).bold()
-                                        Text("T. \(p.fromBar + 1)–\(p.toBar + 1)")
+                                        Text(L10n.t("B. \(p.fromBar + 1)–\(p.toBar + 1)", de: "T. \(p.fromBar + 1)–\(p.toBar + 1)"))
                                     }
                                     if !p.progression.isEmpty {
                                         Text(p.progression).font(.caption2).foregroundStyle(.secondary)
@@ -873,7 +885,7 @@ struct LessonView: View {
 
             Divider()
 
-            Text("Oder Einzeltakt wählen:").font(.caption.bold()).foregroundStyle(.secondary)
+            Text(L10n.t("Or pick a single bar:", de: "Oder Einzeltakt wählen:")).font(.caption.bold()).foregroundStyle(.secondary)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 5) {
                     ForEach(0..<barsCount, id: \.self) { b in
@@ -923,9 +935,11 @@ struct LessonView: View {
         }
         let span = hi - lo + 1
         if span == 1 {
-            engine.showBanner("Takt \(lo + 1) \(chordName(lo).isEmpty ? "" : "· \(chordName(lo))")")
+            engine.showBanner(L10n.t("Bar \(lo + 1) \(chordName(lo).isEmpty ? "" : "· \(chordName(lo))")",
+                                     de: "Takt \(lo + 1) \(chordName(lo).isEmpty ? "" : "· \(chordName(lo))")"))
         } else {
-            engine.showBanner("Takt \(lo + 1)–\(hi + 1) (\(span) Takte)")
+            engine.showBanner(L10n.t("Bars \(lo + 1)–\(hi + 1) (\(span) bars)",
+                                     de: "Takt \(lo + 1)–\(hi + 1) (\(span) Takte)"))
         }
     }
 
@@ -961,14 +975,14 @@ struct LessonView: View {
             VStack(spacing: 14) {
                 HStack {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Takt \(fromBarIndex + 1)–\(toBarIndex + 1)")
+                        Text(L10n.t("Bars \(fromBarIndex + 1)–\(toBarIndex + 1)", de: "Takt \(fromBarIndex + 1)–\(toBarIndex + 1)"))
                             .font(.headline)
-                        Text("Tonart: \(analysis.keyName) · \(chordName(fromBarIndex))")
+                        Text(L10n.t("Key: \(analysis.keyName) · \(chordName(fromBarIndex))", de: "Tonart: \(analysis.keyName) · \(chordName(fromBarIndex))"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button("Neu erklären") {
+                    Button(L10n.t("Re-explain", de: "Neu erklären")) {
                         loadTeacherExplanation(force: true)
                     }
                     .buttonStyle(.bordered)
@@ -982,7 +996,7 @@ struct LessonView: View {
                         if teacher.loading.contains(key) {
                             HStack {
                                 ProgressView().controlSize(.small)
-                                Text("KI analysiert diesen Takt …").font(.caption)
+                                Text(L10n.t("AI is analyzing this bar…", de: "KI analysiert diesen Takt …")).font(.caption)
                             }
                             .padding()
                         } else if let exp = teacher.cached(key) {
@@ -993,14 +1007,14 @@ struct LessonView: View {
                             Button {
                                 loadTeacherExplanation(force: false)
                             } label: {
-                                Label("Takt \(fromBarIndex + 1)–\(toBarIndex + 1) erklären", systemImage: "sparkles")
+                                Label(L10n.t("Explain bars \(fromBarIndex + 1)–\(toBarIndex + 1)", de: "Takt \(fromBarIndex + 1)–\(toBarIndex + 1) erklären"), systemImage: "sparkles")
                             }
                             .buttonStyle(.borderedProminent)
                         }
 
                         ForEach(Array(chatHistory.enumerated()), id: \.offset) { _, item in
                             Divider()
-                            Text("Frage: \(item.user)").font(.caption.bold())
+                            Text(L10n.t("Question: \(item.user)", de: "Frage: \(item.user)")).font(.caption.bold())
                             Text(.init(item.answer)).font(.body).textSelection(.enabled)
                         }
                     }
@@ -1009,18 +1023,18 @@ struct LessonView: View {
                 }
 
                 HStack {
-                    TextField("Frage stellen (z. B. Welchen Fingersatz nutze ich?)", text: $chatPrompt)
+                    TextField(L10n.t("Ask a question (e.g., What fingering should I use?)", de: "Frage stellen (z. B. Welchen Fingersatz nutze ich?)"), text: $chatPrompt)
                         .textFieldStyle(.roundedBorder)
                         .onSubmit(sendChatMessage)
-                    Button("Fragen", action: sendChatMessage)
+                    Button(L10n.t("Ask", de: "Fragen"), action: sendChatMessage)
                         .disabled(chatPrompt.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
                 .padding()
             }
-            .navigationTitle("KI-Klavierlehrer")
+            .navigationTitle(L10n.t("AI Piano Teacher", de: "KI-Klavierlehrer"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Schließen") { showTeacher = false }
+                    Button(L10n.t("Close", de: "Schließen")) { showTeacher = false }
                 }
             }
             .onAppear {
@@ -1034,18 +1048,24 @@ struct LessonView: View {
     private var errorContext: String {
         let errs = engine.errorsPerBar.enumerated()
             .filter { $0.element > 0 && $0.offset >= fromBarIndex && $0.offset <= toBarIndex }
-            .map { "Takt \($0.offset + 1): \($0.element) Fehler" }
-        return errs.isEmpty ? "" : "Der Schüler hatte zuletzt Probleme in: \(errs.joined(separator: ", ")). Geh besonders darauf ein."
+            .map { L10n.t("Bar \($0.offset + 1): \($0.element) mistakes", de: "Takt \($0.offset + 1): \($0.element) Fehler") }
+        return errs.isEmpty ? "" : L10n.t("The student recently had trouble in: \(errs.joined(separator: ", ")). Address this specifically.",
+                                          de: "Der Schüler hatte zuletzt Probleme in: \(errs.joined(separator: ", ")). Geh besonders darauf ein.")
     }
 
     private func loadTeacherExplanation(force: Bool) {
         let key = "bar_\(fromBarIndex)_\(toBarIndex)"
-        let p = """
+        let p = L10n.t("""
+        Piece: \(entry.title), Key: \(analysis.keyName).
+        \(errorContext)
+        Explain bars \(fromBarIndex + 1)–\(toBarIndex + 1) (\(chordName(fromBarIndex))):
+        Which notes and hand positions are here? Give concrete fingering and playing advice, max 100 words.
+        """, de: """
         Stück: \(entry.title), Tonart: \(analysis.keyName).
         \(errorContext)
         Erkläre Takt \(fromBarIndex + 1)–\(toBarIndex + 1) (\(chordName(fromBarIndex))):
         Welche Noten und Handpositionen liegen hier? Konkreter Fingersatz und Spieltipp in der Du-Form, maximal 100 Wörter.
-        """
+        """)
         teacher.ask(key: key, prompt: p, force: force)
     }
 
@@ -1054,7 +1074,8 @@ struct LessonView: View {
         guard !q.isEmpty else { return }
         chatPrompt = ""
         Task {
-            let prompt = "Stück: \(entry.title), Takt \(fromBarIndex + 1)–\(toBarIndex + 1). Frage des Spielers: \(q)"
+            let prompt = L10n.t("Piece: \(entry.title), Bars \(fromBarIndex + 1)–\(toBarIndex + 1). Player's question: \(q)",
+                                de: "Stück: \(entry.title), Takt \(fromBarIndex + 1)–\(toBarIndex + 1). Frage des Spielers: \(q)")
             let ans = await TeacherAI.ask(prompt)
             chatHistory.append((user: q, answer: ans))
         }

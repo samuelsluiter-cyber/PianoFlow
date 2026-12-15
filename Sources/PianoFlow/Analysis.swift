@@ -31,6 +31,14 @@ enum Arrangement: String, CaseIterable, Identifiable {
     case skeleton = "Gerüst (Kerntöne + Akkorde)"
     case chords = "Nur Akkorde"
     var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .original: return "Original"
+        case .melodyBass: return L10n.t("Melody + Bass", de: "Melodie + Bass")
+        case .skeleton: return L10n.t("Skeleton (Core Notes + Chords)", de: "Gerüst (Kerntöne + Akkorde)")
+        case .chords: return L10n.t("Chords Only", de: "Nur Akkorde")
+        }
+    }
 }
 
 struct SongAnalysis {
@@ -58,6 +66,11 @@ struct SongAnalysis {
     let lhRange: String
 
     var keyName: String {
+        if !L10n.isGerman {
+            let majorNames = ["C", "D♭", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"]
+            let minorNames = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "G♯", "A", "B♭", "B"]
+            return (minor ? minorNames : majorNames)[keyRoot] + (minor ? " Minor" : " Major")
+        }
         let majorNames = ["C", "Des", "D", "Es", "E", "F", "Fis", "G", "As", "A", "B", "H"]
         let minorNames = ["C", "Cis", "D", "Es", "E", "F", "Fis", "G", "Gis", "A", "B", "H"]
         return (minor ? minorNames : majorNames)[keyRoot] + (minor ? "-Moll" : "-Dur")
@@ -102,13 +115,17 @@ enum SongAnalyzer {
         ([0, 3, 7, 10], "m7"), ([0, 4, 7, 11], "maj7"), ([0, 3, 6, 9], "°7"), ([0, 5, 7], "sus4")
     ]
 
-    /// Akkord-Grundton passend zur Tonart schreiben (in Kreuz-Tonarten Gis statt As, in B-Tonarten Es statt Dis)
+    /// Akkord-Grundton passend zur Tonart schreiben (in Kreuz-Tonarten Gis/G♯ statt As/A♭, in B-Tonarten Es/E♭ statt Dis/D♯)
     static func rootName(_ pc: Int, keyRoot: Int, minor: Bool) -> String {
         let major = minor ? (keyRoot + 3) % 12 : keyRoot
         let fifths = [0, -5, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5][major]
-        let sharpNames = ["C", "Cis", "D", "Dis", "E", "F", "Fis", "G", "Gis", "A", "Ais", "H"]
-        let flatNames = ["C", "Des", "D", "Es", "E", "F", "Ges", "G", "As", "A", "B", "H"]
-        if fifths > 0 || (fifths == 0 && minor) { return pc == 10 && !minor ? "B" : sharpNames[pc] }
+        let sharpNames = L10n.isGerman
+            ? ["C", "Cis", "D", "Dis", "E", "F", "Fis", "G", "Gis", "A", "Ais", "H"]
+            : ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"]
+        let flatNames = L10n.isGerman
+            ? ["C", "Des", "D", "Es", "E", "F", "Ges", "G", "As", "A", "B", "H"]
+            : ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"]
+        if fifths > 0 || (fifths == 0 && minor) { return pc == 10 && !minor ? (L10n.isGerman ? "B" : "B♭") : sharpNames[pc] }
         if fifths < 0 { return flatNames[pc] }
         return ChordNamer.rootNames[pc]
     }
@@ -230,8 +247,8 @@ enum SongAnalyzer {
             let t1 = b + 1 < bars.count ? bars[b + 1] : song.duration + 0.01
             perBar.append(lhPattern(notes.filter { $0.hand == .left && $0.start >= t0 - 0.001 && $0.start < t1 - 0.001 }))
         }
-        let counts = Dictionary(grouping: perBar.filter { $0 != "Pause" }, by: { $0 }).mapValues(\.count)
-        let main = counts.max { $0.value < $1.value }?.key ?? "Keine linke Hand"
+        let counts = Dictionary(grouping: perBar.filter { $0 != "Pause" && $0 != "Rest" }, by: { $0 }).mapValues(\.count)
+        let main = counts.max { $0.value < $1.value }?.key ?? L10n.t("No left hand", de: "Keine linke Hand")
         let detail = patternExplanation(main, timeSig: song.timeSignature)
 
         // 6) Melodie-Höhepunkt, Dynamik, Pedal, Charakter
@@ -242,19 +259,35 @@ enum SongAnalyzer {
         let vels = Set(notes.map(\.velocity))
         let dyn: String
         if vels.count <= 2 {
-            dyn = "Die MIDI-Datei hat keine Dynamik. Gestalte selbst: zum Höhepunkt in Takt \(peakBar + 1) lauter werden, an Phrasenenden zurücknehmen."
+            dyn = L10n.t(
+                "This MIDI file has flat velocity. Shape it yourself: build toward the climax in bar \(peakBar + 1), soften at phrase endings.",
+                de: "Die MIDI-Datei hat keine Dynamik. Gestalte selbst: zum Höhepunkt in Takt \(peakBar + 1) lauter werden, an Phrasenenden zurücknehmen."
+            )
         } else {
             let avg = Double(notes.reduce(0) { $0 + Int($1.velocity) }) / Double(max(notes.count, 1))
             let loud = phrases.max { a, b in avgVel(notes, song, a) < avgVel(notes, song, b) }
-            dyn = "Dynamik vorhanden (Ø Anschlag \(Int(avg))). Lauteste Stelle: Takt \(loud.map { $0.fromBar + 1 } ?? 1)–\(loud.map { $0.toBar + 1 } ?? 1)."
+            dyn = L10n.t(
+                "Dynamic range detected (avg velocity \(Int(avg))). Loudest section: bars \(loud.map { $0.fromBar + 1 } ?? 1)–\(loud.map { $0.toBar + 1 } ?? 1).",
+                de: "Dynamik vorhanden (Ø Anschlag \(Int(avg))). Lauteste Stelle: Takt \(loud.map { $0.fromBar + 1 } ?? 1)–\(loud.map { $0.toBar + 1 } ?? 1)."
+            )
         }
         let pedal = song.pedalSpans.isEmpty
-            ? "Kein Pedal in der Datei. Faustregel: Pedal bei jedem Akkordwechsel neu treten (nach dem Anschlag wechseln = „Synkopenpedal“)."
-            : "\(song.pedalSpans.count) Pedalwechsel im Original – meist genau beim Akkordwechsel. Spur links im Wasserfall."
-        var character = "\(song.timeSignature)-Takt, \(Int(song.bpm)) BPM"
-        if song.timeSignature.hasPrefix("3/") && main.contains("Walzer") { character = "Walzer (\(song.timeSignature)) – Schwerpunkt auf der 1" }
-        else if song.bpm < 72 { character += " – ruhig, gesanglich" }
-        else if song.bpm > 130 { character += " – lebhaft, virtuos" }
+            ? L10n.t(
+                "No pedal data in file. Rule of thumb: lift and re-press on every chord change (syncopated pedaling right after the attack).",
+                de: "Kein Pedal in der Datei. Faustregel: Pedal bei jedem Akkordwechsel neu treten (nach dem Anschlag wechseln = „Synkopenpedal“)."
+            )
+            : L10n.t(
+                "\(song.pedalSpans.count) pedal changes in the original – usually right on chord changes. Track shown on the left in waterfall view.",
+                de: "\(song.pedalSpans.count) Pedalwechsel im Original – meist genau beim Akkordwechsel. Spur links im Wasserfall."
+            )
+        var character = L10n.t("\(song.timeSignature) time, \(Int(song.bpm)) BPM", de: "\(song.timeSignature)-Takt, \(Int(song.bpm)) BPM")
+        if song.timeSignature.hasPrefix("3/") && (main.contains("Walzer") || main.contains("Waltz")) {
+            character = L10n.t("Waltz (\(song.timeSignature)) – emphasis on beat 1", de: "Walzer (\(song.timeSignature)) – Schwerpunkt auf der 1")
+        } else if song.bpm < 72 {
+            character += L10n.t(" – calm, lyrical", de: " – ruhig, gesanglich")
+        } else if song.bpm > 130 {
+            character += L10n.t(" – lively, virtuosic", de: " – lebhaft, virtuos")
+        }
 
         func range(_ ns: [NoteEvent]) -> String {
             guard let lo = ns.min(by: { $0.pitch < $1.pitch }), let hi = ns.max(by: { $0.pitch < $1.pitch }) else { return "–" }
@@ -384,80 +417,118 @@ enum SongAnalyzer {
                 ? [0: "i", 3: "III", 5: "iv", 7: "V", 8: "VI", 10: "VII"]
                 : [0: "I", 2: "ii", 4: "iii", 5: "IV", 7: "V", 9: "vi"]
             if let tName = targets[target], target != 0 {
-                return ("V\(q == "7" ? "7" : "")/\(tName)", target == 7 ? "Doppeldominante" : "Zwischendominante")
+                return ("V\(q == "7" ? "7" : "")/\(tName)",
+                        target == 7 ? L10n.t("Dominant of Dominant", de: "Doppeldominante")
+                                    : L10n.t("Secondary Dominant", de: "Zwischendominante"))
             }
         }
 
         let function: String
         switch iv {
-        case 0: function = "Tonika"
-        case 7, 11: function = "Dominante"
-        case 5, 2: function = "Subdominante"
-        case 9, 4, 3, 8: function = isDiatonic ? "Tonika-Parallele" : "Farbe (leiterfremd)"
-        case 10: function = minor ? "Dominante (natürlich Moll)" : "Farbe (leiterfremd)"
-        default: function = "Farbe (leiterfremd)"
+        case 0: function = L10n.t("Tonic", de: "Tonika")
+        case 7, 11: function = L10n.t("Dominant", de: "Dominante")
+        case 5, 2: function = L10n.t("Subdominant", de: "Subdominante")
+        case 9, 4, 3, 8: function = isDiatonic ? L10n.t("Tonic Relative", de: "Tonika-Parallele") : L10n.t("Color (chromatic)", de: "Farbe (leiterfremd)")
+        case 10: function = minor ? L10n.t("Dominant (natural minor)", de: "Dominante (natürlich Moll)") : L10n.t("Color (chromatic)", de: "Farbe (leiterfremd)")
+        default: function = L10n.t("Color (chromatic)", de: "Farbe (leiterfremd)")
         }
-        return (numeral, isDiatonic || iv == 0 || iv == 7 ? function : "Farbe (leiterfremd)")
+        return (numeral, isDiatonic || iv == 0 || iv == 7 ? function : L10n.t("Color (chromatic)", de: "Farbe (leiterfremd)"))
     }
 
     private static func cadenceName(_ romans: [String]) -> String? {
         guard let last = romans.last else { return nil }
         let l = last.uppercased().replacingOccurrences(of: "°", with: "")
         let p = romans.count == 2 ? romans[0].uppercased() : ""
-        if l.hasPrefix("V") && !l.contains("/") && !l.hasPrefix("VI") && !l.hasPrefix("VII") { return "Halbschluss (endet offen auf der Dominante)" }
-        if l == "I" || l == "I7" {
-            if p.hasPrefix("V") && !p.hasPrefix("VI") { return "Ganzschluss V → I (Ankommen)" }
-            if p.hasPrefix("IV") { return "Plagalschluss IV → I („Amen“)" }
-            return "Endet auf der Tonika"
+        if l.hasPrefix("V") && !l.contains("/") && !l.hasPrefix("VI") && !l.hasPrefix("VII") {
+            return L10n.t("Half cadence (open ending on Dominant)", de: "Halbschluss (endet offen auf der Dominante)")
         }
-        if l.hasPrefix("VI") && p.hasPrefix("V") && !p.hasPrefix("VI") { return "Trugschluss V → vi (überraschend)" }
+        if l == "I" || l == "I7" {
+            if p.hasPrefix("V") && !p.hasPrefix("VI") {
+                return L10n.t("Authentic cadence V → I (resolution)", de: "Ganzschluss V → I (Ankommen)")
+            }
+            if p.hasPrefix("IV") {
+                return L10n.t("Plagal cadence IV → I (\"Amen\")", de: "Plagalschluss IV → I („Amen“)")
+            }
+            return L10n.t("Ends on the Tonic", de: "Endet auf der Tonika")
+        }
+        if l.hasPrefix("VI") && p.hasPrefix("V") && !p.hasPrefix("VI") {
+            return L10n.t("Deceptive cadence V → vi (surprise)", de: "Trugschluss V → vi (überraschend)")
+        }
         return nil
     }
 
     private static func lhPattern(_ ns: [NoteEvent]) -> String {
-        guard !ns.isEmpty else { return "Pause" }
+        guard !ns.isEmpty else { return L10n.t("Rest", de: "Pause") }
         var groups: [[NoteEvent]] = []
         for n in ns.sorted(by: { $0.start < $1.start }) {
             if let last = groups.last?.first, n.start - last.start < 0.03 { groups[groups.count - 1].append(n) }
             else { groups.append([n]) }
         }
         let sizes = groups.map(\.count)
-        if groups.count == 1 { return sizes[0] >= 2 ? "Gehaltener Akkord" : "Gehaltener Basston" }
+        if groups.count == 1 { return sizes[0] >= 2 ? L10n.t("Sustained Chord", de: "Gehaltener Akkord") : L10n.t("Sustained Bass Note", de: "Gehaltener Basston") }
         if sizes.allSatisfy({ $0 == 2 }) {
             let iv = groups.map { abs(Int($0[0].pitch) - Int($0[1].pitch)) }
-            if iv.allSatisfy({ $0 == 12 }) { return "Oktaven" }
+            if iv.allSatisfy({ $0 == 12 }) { return L10n.t("Octaves", de: "Oktaven") }
         }
-        if sizes.allSatisfy({ $0 >= 2 }) { return "Repetierte Akkorde" }
-        if sizes.count >= 3 && sizes[0] == 1 && sizes.dropFirst().allSatisfy({ $0 >= 2 }) { return "Walzer-Begleitung (Bass + Akkord)" }  // J104: [1,2] ist kein Um-pa-pa
+        if sizes.allSatisfy({ $0 >= 2 }) { return L10n.t("Repeated Chords", de: "Repetierte Akkorde") }
+        if sizes.count >= 3 && sizes[0] == 1 && sizes.dropFirst().allSatisfy({ $0 >= 2 }) {
+            return L10n.t("Waltz Accompaniment (Bass + Chord)", de: "Walzer-Begleitung (Bass + Akkord)")
+        }
         if sizes.allSatisfy({ $0 == 1 }) {
             let p = groups.map { Int($0[0].pitch) }
-            if p.count >= 4 && p[0] < p[2] && p[2] < p[1] && p[1] == p[3] { return "Alberti-Bass" }
+            if p.count >= 4 && p[0] < p[2] && p[2] < p[1] && p[1] == p[3] { return L10n.t("Alberti Bass", de: "Alberti-Bass") }
             let span = (p.max() ?? 0) - (p.min() ?? 0)
             let ups = zip(p, p.dropFirst()).filter { $0 < $1 }.count
-            if span >= 7 && (ups == p.count - 1 || ups == 0 || (p.count >= 4 && ups >= p.count / 2)) { return "Gebrochener Akkord (Arpeggio)" }
-            return "Basslinie (Einzeltöne)"
+            if span >= 7 && (ups == p.count - 1 || ups == 0 || (p.count >= 4 && ups >= p.count / 2)) {
+                return L10n.t("Broken Chord (Arpeggio)", de: "Gebrochener Akkord (Arpeggio)")
+            }
+            return L10n.t("Bass Line (Single Notes)", de: "Basslinie (Einzeltöne)")
         }
-        return "Gemischte Begleitung"
+        return L10n.t("Mixed Accompaniment", de: "Gemischte Begleitung")
     }
 
     private static func patternExplanation(_ p: String, timeSig: String) -> String {
         switch p {
-        case "Walzer-Begleitung (Bass + Akkord)":
-            return "Auf Zählzeit 1 der Basston (Grundton des Akkords, meist mit dem 5. Finger), auf 2 und 3 der Akkord darüber – leiser und kürzer als der Bass. Das ist das „Um-pa-pa“."
-        case "Alberti-Bass":
-            return "Der Akkord wird gebrochen: tief – hoch – Mitte – hoch. Die Hand bleibt in einer Position, nur die Finger wechseln (z. B. 5-1-3-1). Gleichmäßig und leise, die Melodie singt darüber."
-        case "Gebrochener Akkord (Arpeggio)":
-            return "Die Akkordtöne werden nacheinander gespielt – erst blockweise greifen lernen, dann auflösen. Handgelenk führt die Bewegung, Pedal verbindet."
-        case "Repetierte Akkorde":
-            return "Der Akkord wird rhythmisch wiederholt. Erst die Griffe als Block sicher wechseln, dann den Rhythmus dazunehmen. Locker aus dem Handgelenk."
-        case "Oktaven":
-            return "Bass in Oktaven (Daumen + 5. Finger). Hand als Rahmen fest, Bewegung aus dem Arm."
-        case "Gehaltener Akkord", "Gehaltener Basston":
-            return "Die linke Hand legt nur das harmonische Fundament – lange liegen lassen und hören, wie die Melodie darüber wandert."
-        case "Basslinie (Einzeltöne)":
-            return "Eine eigenständige Basslinie. Sing sie mit – sie ist die zweite Melodie des Stücks."
+        case "Walzer-Begleitung (Bass + Akkord)", "Waltz Accompaniment (Bass + Chord)":
+            return L10n.t(
+                "Beat 1 plays the bass root (usually 5th finger), beats 2 and 3 play the chord above – softer and shorter than the bass (\"oom-pah-pah\").",
+                de: "Auf Zählzeit 1 der Basston (Grundton des Akkords, meist mit dem 5. Finger), auf 2 und 3 der Akkord darüber – leiser und kürzer als der Bass. Das ist das „Um-pa-pa“."
+            )
+        case "Alberti-Bass", "Alberti Bass":
+            return L10n.t(
+                "Broken chord pattern: low – high – middle – high. Keep your hand in one position and alternate fingers (e.g. 5-1-3-1), even and quiet beneath the melody.",
+                de: "Der Akkord wird gebrochen: tief – hoch – Mitte – hoch. Die Hand bleibt in einer Position, nur die Finger wechseln (z. B. 5-1-3-1). Gleichmäßig und leise, die Melodie singt darüber."
+            )
+        case "Gebrochener Akkord (Arpeggio)", "Broken Chord (Arpeggio)":
+            return L10n.t(
+                "Chord tones played one by one – practice gripping them as solid blocks first, then break them up. Let the wrist lead and connect with the pedal.",
+                de: "Die Akkordtöne werden nacheinander gespielt – erst blockweise greifen lernen, dann auflösen. Handgelenk führt die Bewegung, Pedal verbindet."
+            )
+        case "Repetierte Akkorde", "Repeated Chords":
+            return L10n.t(
+                "Rhythmically repeated chords. Practice clean block chord shifts first, then add the rhythm with a relaxed wrist.",
+                de: "Der Akkord wird rhythmisch wiederholt. Erst die Griffe als Block sicher wechseln, dann den Rhythmus dazunehmen. Locker aus dem Handgelenk."
+            )
+        case "Oktaven", "Octaves":
+            return L10n.t(
+                "Bass in octaves (thumb + 5th finger). Keep a firm hand frame and move from the arm.",
+                de: "Bass in Oktaven (Daumen + 5. Finger). Hand als Rahmen fest, Bewegung aus dem Arm."
+            )
+        case "Gehaltener Akkord", "Gehaltener Basston", "Sustained Chord", "Sustained Bass Note":
+            return L10n.t(
+                "The left hand provides a harmonic foundation – hold the notes steady and listen to the melody moving above.",
+                de: "Die linke Hand legt nur das harmonische Fundament – lange liegen lassen und hören, wie die Melodie darüber wandert."
+            )
+        case "Basslinie (Einzeltöne)", "Bass Line (Single Notes)":
+            return L10n.t(
+                "An independent bass line. Try singing it – it is the second melody of the piece.",
+                de: "Eine eigenständige Basslinie. Sing sie mit – sie ist die zweite Melodie des Stücks."
+            )
         default:
-            return "Die Begleitung wechselt das Muster. Takt für Takt ansehen, welches Akkordgerüst darunter liegt."
+            return L10n.t(
+                "The accompaniment changes patterns. Look bar by bar to spot the underlying chord shapes.",
+                de: "Die Begleitung wechselt das Muster. Takt für Takt ansehen, welches Akkordgerüst darunter liegt."
+            )
         }
     }
 

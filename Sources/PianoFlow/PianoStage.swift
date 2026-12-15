@@ -192,17 +192,17 @@ struct PianoStage: View {
                             .foregroundStyle(Color.orange)
                             .font(.caption.bold())
                         if let s = engine.loopBarStart, let e = engine.loopBarEnd {
-                            Text(s == e ? "Takt \(s + 1)" : "Takt \(s + 1)–\(e + 1)")
+                            Text(s == e ? L10n.t("Bar \(s + 1)", de: "Takt \(s + 1)") : L10n.t("Bars \(s + 1)–\(e + 1)", de: "Takt \(s + 1)–\(e + 1)"))
                                 .font(.caption.bold())
                                 .foregroundStyle(.white)
                         }
                         Button {
                             engine.clearLoop()
-                            engine.showBanner("Ganzen Song aktiviert")
+                            engine.showBanner(L10n.t("Full song enabled", de: "Ganzen Song aktiviert"))
                         } label: {
                             HStack(spacing: 4) {
                                 Image(systemName: "xmark.circle.fill")
-                                Text("Ganzer Song")
+                                Text(L10n.t("Full Song", de: "Ganzer Song"))
                             }
                             .font(.caption2.bold())
                             .padding(.horizontal, 8)
@@ -244,7 +244,8 @@ struct PianoStage: View {
                             let lo = min(s, e)
                             let hi = max(s, e)
                             engine.loopBars(lo, hi)
-                            engine.showBanner(lo == hi ? "Takt \(lo + 1) geloopt" : "Takte \(lo + 1)–\(hi + 1) geloopt")
+                            engine.showBanner(lo == hi ? L10n.t("Bar \(lo + 1) looped", de: "Takt \(lo + 1) geloopt")
+                                              : L10n.t("Bars \(lo + 1)–\(hi + 1) looped", de: "Takte \(lo + 1)–\(hi + 1) geloopt"))
                         }
                     }
             )
@@ -260,7 +261,7 @@ struct PianoStage: View {
                         if v.magnification < 0.5 && engine.viewMode != .waterfall {
                             pinchBase.map { engine.visibleSeconds = $0 }
                             engine.viewMode = .page
-                            engine.showBanner("Ganzes Notenblatt")
+                            engine.showBanner(L10n.t("Full Score", de: "Ganzes Notenblatt"))
                         }
                     }
             )
@@ -405,7 +406,7 @@ struct PianoStage: View {
                 }
             }
         } else {
-            c.draw(Text("Konzert-Modus – keine Hilfen").font(.title3.bold()).foregroundColor(.white.opacity(0.25)),
+            c.draw(Text(L10n.t("Concert Mode – No Guides", de: "Konzert-Modus – keine Hilfen")).font(.title3.bold()).foregroundColor(.white.opacity(0.25)),
                    at: CGPoint(x: rect.midX, y: rect.midY))
         }
 
@@ -573,7 +574,7 @@ struct PianoStage: View {
                 let tagRect = CGRect(x: xs - ls * 1.7 + 3, y: rect.minY + 3, width: 46, height: 17)
                 if tagRect.minX > contentMinX - 4 {
                     notes.fill(Path(roundedRect: tagRect, cornerRadius: 5), with: .color(isLooped ? Color.orange : ink.opacity(0.07)))
-                    notes.draw(Text("Takt \(bar.index + 1)").font(.system(size: 10, weight: .bold, design: .rounded))
+                    notes.draw(Text(L10n.t("Bar \(bar.index + 1)", de: "Takt \(bar.index + 1)")).font(.system(size: 10, weight: .bold, design: .rounded))
                                 .foregroundColor(isLooped ? .white : ink.opacity(0.65)),
                                at: CGPoint(x: tagRect.midX, y: tagRect.midY))
                 }
@@ -704,8 +705,8 @@ struct PianoStage: View {
             let age = now - j.time
             if age < 0.7 {
                 let a = 1 - age / 0.7
-                let col: Color = j.text.hasPrefix("Perfekt") ? .gold
-                    : (j.text.hasPrefix("Falsch") || j.text.hasPrefix("Verpasst") ? .missRed : .hitGreen)
+                let col: Color = (j.text.hasPrefix("Perfekt") || j.text.hasPrefix("Perfect")) ? .gold
+                    : (j.text.hasPrefix("Falsch") || j.text.hasPrefix("Verpasst") || j.text.hasPrefix("Wrong") || j.text.hasPrefix("Missed") ? .missRed : .hitGreen)
                 ctx.draw(Text(j.text).font(.system(size: 15, weight: .heavy, design: .rounded)).foregroundColor(col.opacity(a)),
                          at: CGPoint(x: min(max(f.x + f.w / 2, 60), layout.originX + layout.whiteW * 200), y: hitY - 40 - CGFloat(age) * 40))
             }

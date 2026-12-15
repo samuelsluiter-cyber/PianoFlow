@@ -122,30 +122,30 @@ struct FreePlayView: View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
                 Button { model.toggleRecording(); saved = false } label: {
-                    Label(model.isRecording ? "Stopp" : "Aufnehmen",
+                    Label(model.isRecording ? L10n.t("Stop", de: "Stopp") : L10n.t("Record", de: "Aufnehmen"),
                           systemImage: model.isRecording ? "stop.circle.fill" : "record.circle")
                 }
                 .tint(model.isRecording ? .red : nil)
                 if !model.isRecording && model.hasRecording {
-                    Button(saved ? "Gespeichert ✓" : "Als Song speichern") {
+                    Button(saved ? L10n.t("Saved ✓", de: "Gespeichert ✓") : L10n.t("Save as Song", de: "Als Song speichern")) {
                         let df = DateFormatter()
                         df.dateFormat = "dd.MM. HH:mm"
-                        library.addSong(title: "🎙 Freies Spiel – \(df.string(from: Date()))", notes: model.recordedNotes())
+                        library.addSong(title: "🎙 \(L10n.t("Free Play", de: "Freies Spiel")) – \(df.string(from: Date()))", notes: model.recordedNotes())
                         saved = true
                     }
                     .disabled(saved)
                 }
-                Picker("Klang", selection: Binding(get: { AppServices.shared.audio.sound },
+                Picker(L10n.t("Sound", de: "Klang"), selection: Binding(get: { AppServices.shared.audio.sound },
                                                     set: { AppServices.shared.audio.setSound($0); model.objectWillChange.send() })) {
                     ForEach(PianoSound.allCases) { Text($0.name).tag($0) }
                 }
                 .frame(width: 220)
-                Picker("Klaviatur", selection: $size) {
-                    ForEach(KeyboardSize.allCases.filter { $0 != .auto }) { Text($0.rawValue).tag($0) }
+                Picker(L10n.t("Keyboard", de: "Klaviatur"), selection: $size) {
+                    ForEach(KeyboardSize.allCases.filter { $0 != .auto }) { Text($0.label).tag($0) }
                 }
                 .frame(width: 170)
                 Spacer()
-                Text("\(model.noteCount) Noten gespielt").font(.caption).foregroundStyle(.secondary)
+                Text(L10n.t("\(model.noteCount) notes played", de: "\(model.noteCount) Noten gespielt")).font(.caption).foregroundStyle(.secondary)
             }
             .padding(12)
 
@@ -176,10 +176,10 @@ struct FreePlayView: View {
             }
         }
         .background(Color(white: 0.05))
-        .navigationTitle("Freies Spielen")
-        .navigationSubtitle("Spiel einfach los – Akkorde werden erkannt")
+        .navigationTitle(L10n.t("Free Play", de: "Freies Spielen"))
+        .navigationSubtitle(L10n.t("Just play – chords are recognized live", de: "Spiel einfach los – Akkorde werden erkannt"))
         .onAppear { model.attach() }
-        .onDisappear { library.recordTraining(title: "Freies Spielen", seconds: model.detach()) }
+        .onDisappear { library.recordTraining(title: L10n.t("Free Play", de: "Freies Spielen"), seconds: model.detach()) }
     }
 
     private var range: ClosedRange<Int> {
@@ -229,25 +229,25 @@ struct ExerciseView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
-                Picker("Übung", selection: $config.kind) {
-                    ForEach(ExerciseKind.allCases) { Text($0.rawValue).tag($0) }
+                Picker(L10n.t("Exercise", de: "Übung"), selection: $config.kind) {
+                    ForEach(ExerciseKind.allCases) { Text($0.label).tag($0) }
                 }
                 .frame(width: 300)
-                Picker("Tonart", selection: $config.root) {
+                Picker(L10n.t("Key", de: "Tonart"), selection: $config.root) {
                     ForEach(0..<12, id: \.self) { Text(ChordNamer.rootNames[$0]).tag($0) }
                 }
                 .frame(width: 120)
-                Picker("Hände", selection: $config.hands) {
-                    ForEach(HandSelection.allCases) { Text($0.rawValue).tag($0) }
+                Picker(L10n.t("Hands", de: "Hände"), selection: $config.hands) {
+                    ForEach(HandSelection.allCases) { Text($0.label).tag($0) }
                 }
                 .pickerStyle(.segmented).labelsHidden().frame(width: 180)
-                Stepper("Oktaven: \(config.octaves)", value: $config.octaves, in: 1...2).fixedSize()
+                Stepper(L10n.t("Octaves: \(config.octaves)", de: "Oktaven: \(config.octaves)"), value: $config.octaves, in: 1...2).fixedSize()
                 Stepper("\(Int(config.bpm)) BPM", value: $config.bpm, in: 40...180, step: 5).fixedSize()
-                Button { generate() } label: { Label("Neu erzeugen", systemImage: "wand.and.stars") }
+                Button { generate() } label: { Label(L10n.t("Regenerate", de: "Neu erzeugen"), systemImage: "wand.and.stars") }
                     .buttonStyle(.borderedProminent)
                 Button {
                     if let s = song { library.addSong(title: config.title, notes: s.notes, bpm: config.bpm); savedTitle = config.title }
-                } label: { Label(savedTitle == config.title ? "Gespeichert" : "In Bibliothek", systemImage: "tray.and.arrow.down") }
+                } label: { Label(savedTitle == config.title ? L10n.t("Saved", de: "Gespeichert") : L10n.t("Add to Library", de: "In Bibliothek"), systemImage: "tray.and.arrow.down") }
                     .disabled(song == nil || savedTitle == config.title)
                 Spacer()
             }
@@ -257,7 +257,7 @@ struct ExerciseView: View {
                 PlayerView(title: config.title, song: song, entryID: nil).id(generation)
             }
         }
-        .navigationTitle("Übungen & Tonleitern")
+        .navigationTitle(L10n.t("Exercises & Scales", de: "Übungen & Tonleitern"))
         .onAppear { if song == nil { generate() } }
         .onChange(of: config) { _, _ in generate() }
     }
@@ -275,6 +275,13 @@ enum ClefChoice: String, CaseIterable, Identifiable {
     case bass = "Bassschlüssel"
     case both = "Beide"
     var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .treble: return L10n.t("Treble Clef", de: "Violinschlüssel")
+        case .bass: return L10n.t("Bass Clef", de: "Bassschlüssel")
+        case .both: return L10n.t("Both", de: "Beide")
+        }
+    }
 }
 
 final class ReadingModel: ObservableObject {
@@ -342,7 +349,7 @@ final class ReadingModel: ObservableObject {
         if let e = sprintEnd, Date() >= e {
             sprintEnd = nil
             if sprintScore > bestSprint { bestSprint = sprintScore; Prefs.set("readingSprintBest", sprintScore) }
-            feedback = (true, "Sprint vorbei: \(sprintScore) Noten in 60 s")
+            feedback = (true, L10n.t("Sprint done: \(sprintScore) notes in 60 s", de: "Sprint vorbei: \(sprintScore) Noten in 60 s"))
         }
     }
 
@@ -365,12 +372,12 @@ final class ReadingModel: ObservableObject {
             reactions.append(Date().timeIntervalSince(shownAt))
             if sprintEnd != nil { sprintScore += 1 }
             if streak > best { best = streak; Prefs.set("readingBest", streak) }
-            feedback = (true, "Richtig: \(NoteNames.name(target))")
+            feedback = (true, L10n.t("Correct: \(NoteNames.name(target))", de: "Richtig: \(NoteNames.name(target))"))
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in self?.next() }
         } else {
             wrong += 1
             streak = 0
-            feedback = (false, "\(given) – gesucht war \(NoteNames.name(target))")
+            feedback = (false, L10n.t("\(given) – expected \(NoteNames.name(target))", de: "\(given) – gesucht war \(NoteNames.name(target))"))
         }
     }
 }
@@ -382,28 +389,28 @@ struct ReadingTrainerView: View {
     var body: some View {
         VStack(spacing: 18) {
             HStack(spacing: 14) {
-                Picker("Schlüssel", selection: $model.clef) {
-                    ForEach(ClefChoice.allCases) { Text($0.rawValue).tag($0) }
+                Picker(L10n.t("Clef", de: "Schlüssel"), selection: $model.clef) {
+                    ForEach(ClefChoice.allCases) { Text($0.label).tag($0) }
                 }
                 .pickerStyle(.segmented).frame(width: 340)
-                Toggle("Vorzeichen (♯)", isOn: $model.accidentals)
+                Toggle(L10n.t("Accidentals (♯)", de: "Vorzeichen (♯)"), isOn: $model.accidentals)
                 Spacer()
-                Button { model.startSprint() } label: { Label("60-Sekunden-Sprint", systemImage: "stopwatch") }
+                Button { model.startSprint() } label: { Label(L10n.t("60-Second Sprint", de: "60-Sekunden-Sprint"), systemImage: "stopwatch") }
                     .buttonStyle(.borderedProminent)
             }
 
             HStack(spacing: 30) {
-                big("\(model.streak)", "Serie")
-                big("\(model.best)", "Beste Serie")
-                big("\(model.correct)/\(model.correct + model.wrong)", "Richtig")
-                big(model.avgReaction.map { String(format: "%.1f s", $0) } ?? "–", "Ø Reaktion")
+                big("\(model.streak)", L10n.t("Streak", de: "Serie"))
+                big("\(model.best)", L10n.t("Best Streak", de: "Beste Serie"))
+                big("\(model.correct)/\(model.correct + model.wrong)", L10n.t("Correct", de: "Richtig"))
+                big(model.avgReaction.map { String(format: "%.1f s", $0) } ?? "–", L10n.t("Avg Reaction", de: "Ø Reaktion"))
                 TimelineView(.periodic(from: .now, by: 0.2)) { _ in
                     if let e = model.sprintEnd {
                         big("\(max(0, Int(e.timeIntervalSinceNow.rounded(.up)))) s · \(model.sprintScore)", "Sprint")
                             .onAppear { model.checkSprint() }
                             .onChange(of: Int(e.timeIntervalSinceNow)) { _, _ in model.checkSprint() }
                     } else {
-                        big("\(model.bestSprint)", "Bester Sprint")
+                        big("\(model.bestSprint)", L10n.t("Best Sprint", de: "Bester Sprint"))
                     }
                 }
             }
@@ -428,7 +435,7 @@ struct ReadingTrainerView: View {
             if let f = model.feedback {
                 Text(f.text).font(.title3.bold()).foregroundStyle(f.ok ? Color.hitGreen : Color.missRed)
             } else {
-                Text("Spiel die Note auf dem Keyboard – oder klick den Namen").foregroundStyle(.secondary)
+                Text(L10n.t("Play the note on your keyboard – or click its name", de: "Spiel die Note auf dem Keyboard – oder klick den Namen")).foregroundStyle(.secondary)
             }
 
             HStack(spacing: 6) {
@@ -438,14 +445,15 @@ struct ReadingTrainerView: View {
                     }
                 }
             }
-            Text("Auf dem Keyboard zählt die exakte Oktave, bei den Buttons nur der Name.")
+            Text(L10n.t("On a keyboard the exact octave counts; with buttons only the note name.",
+                        de: "Auf dem Keyboard zählt die exakte Oktave, bei den Buttons nur der Name."))
                 .font(.caption).foregroundStyle(.secondary)
             Spacer()
         }
         .padding(24)
-        .navigationTitle("Notenlesen-Trainer")
+        .navigationTitle(L10n.t("Sight-Reading Trainer", de: "Notenlesen-Trainer"))
         .onAppear { model.attach() }
-        .onDisappear { library.recordTraining(title: "Notenlesen", seconds: model.detach()) }
+        .onDisappear { library.recordTraining(title: L10n.t("Sight-Reading", de: "Notenlesen"), seconds: model.detach()) }
     }
 
     private func big(_ v: String, _ t: String) -> some View {
@@ -464,6 +472,14 @@ enum EarMode: String, CaseIterable, Identifiable {
     case melody = "Mini-Melodie"
     case chord = "Akkord-Qualität"
     var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .note: return L10n.t("Single Note", de: "Einzelton")
+        case .interval: return L10n.t("Interval (from C4)", de: "Intervall (ab C4)")
+        case .melody: return L10n.t("Mini Melody", de: "Mini-Melodie")
+        case .chord: return L10n.t("Chord Quality", de: "Akkord-Qualität")
+        }
+    }
 }
 
 final class EarModel: ObservableObject {
@@ -478,10 +494,27 @@ final class EarModel: ObservableObject {
     @Published var solved = 0
     @Published var feedback: (ok: Bool, text: String)?
     @Published var revealed = false
-    @Published var chordAnswer: String = ""
+    @Published var chordAnswerId: String = ""
     private var started = CACurrentMediaTime()
-    static let chordTypes: [(name: String, iv: [Int])] = [("Dur", [0, 4, 7]), ("Moll", [0, 3, 7]),
-                                                          ("Vermindert", [0, 3, 6]), ("Übermäßig", [0, 4, 8])]
+
+    struct ChordType: Identifiable {
+        let id: String
+        let en: String
+        let de: String
+        let iv: [Int]
+        var label: String { L10n.t(en, de: de) }
+    }
+
+    static let chordTypes: [ChordType] = [
+        ChordType(id: "maj", en: "Major", de: "Dur", iv: [0, 4, 7]),
+        ChordType(id: "min", en: "Minor", de: "Moll", iv: [0, 3, 7]),
+        ChordType(id: "dim", en: "Diminished", de: "Vermindert", iv: [0, 3, 6]),
+        ChordType(id: "aug", en: "Augmented", de: "Übermäßig", iv: [0, 4, 8])
+    ]
+
+    var chordAnswerLabel: String {
+        Self.chordTypes.first(where: { $0.id == chordAnswerId })?.label ?? chordAnswerId
+    }
 
     func attach() {
         started = CACurrentMediaTime()
@@ -512,7 +545,7 @@ final class EarModel: ObservableObject {
             let t = Self.chordTypes.randomElement()!
             let root = Int.random(in: 55...65)
             sequence = t.iv.map { root + $0 }
-            chordAnswer = t.name
+            chordAnswerId = t.id
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.play() }
     }
@@ -538,11 +571,11 @@ final class EarModel: ObservableObject {
         streak = 0
     }
 
-    func answerChord(_ name: String) {
+    func answerChord(_ type: ChordType) {
         guard mode == .chord else { return }
-        if name == chordAnswer { success("Richtig: \(name)") } else {
+        if type.id == chordAnswerId { success(L10n.t("Correct: \(type.label)", de: "Richtig: \(type.label)")) } else {
             streak = 0
-            feedback = (false, "\(name)? Nochmal hinhören.")
+            feedback = (false, L10n.t("\(type.label)? Listen again.", de: "\(type.label)? Nochmal hinhören."))
         }
     }
 
@@ -552,13 +585,13 @@ final class EarModel: ObservableObject {
         if p == sequence[progress] {
             progress += 1
             if progress == sequence.count {
-                var text = "Richtig: " + sequence.map { NoteNames.name($0) }.joined(separator: " – ")
+                var text = L10n.t("Correct: ", de: "Richtig: ") + sequence.map { NoteNames.name($0) }.joined(separator: " – ")
                 if mode == .interval { text += " (\(NoteNames.intervalNames[sequence[0] - 60]))" }
                 success(text)
             }
         } else {
             streak = 0
-            feedback = (false, "\(NoteNames.name(p)) – nicht ganz. Nochmal hören?")
+            feedback = (false, L10n.t("\(NoteNames.name(p)) – not quite. Listen again?", de: "\(NoteNames.name(p)) – nicht ganz. Nochmal hören?"))
         }
     }
 
@@ -577,30 +610,30 @@ struct EarTrainerView: View {
 
     var body: some View {
         VStack(spacing: 22) {
-            Picker("Modus", selection: $model.mode) {
-                ForEach(EarMode.allCases) { Text($0.rawValue).tag($0) }
+            Picker(L10n.t("Mode", de: "Modus"), selection: $model.mode) {
+                ForEach(EarMode.allCases) { Text($0.label).tag($0) }
             }
             .pickerStyle(.segmented).frame(width: 520)
 
             HStack(spacing: 34) {
-                stat("\(model.streak)", "Serie")
-                stat("\(model.best)", "Beste Serie")
-                stat("\(model.solved)", "Gelöst")
+                stat("\(model.streak)", L10n.t("Streak", de: "Serie"))
+                stat("\(model.best)", L10n.t("Best Streak", de: "Beste Serie"))
+                stat("\(model.solved)", L10n.t("Solved", de: "Gelöst"))
             }
 
             Text(instruction).font(.title3).multilineTextAlignment(.center)
 
             HStack(spacing: 12) {
-                Button { model.play() } label: { Label("Nochmal hören", systemImage: "speaker.wave.3.fill") }
+                Button { model.play() } label: { Label(L10n.t("Listen Again", de: "Nochmal hören"), systemImage: "speaker.wave.3.fill") }
                     .buttonStyle(.borderedProminent).controlSize(.large)
-                Button { model.reveal() } label: { Label("Lösung zeigen", systemImage: "eye") }
-                Button { model.newRound() } label: { Label("Neue Aufgabe", systemImage: "arrow.clockwise") }
+                Button { model.reveal() } label: { Label(L10n.t("Show Answer", de: "Lösung zeigen"), systemImage: "eye") }
+                Button { model.newRound() } label: { Label(L10n.t("New Round", de: "Neue Aufgabe"), systemImage: "arrow.clockwise") }
             }
 
             if model.mode == .chord {
                 HStack {
-                    ForEach(EarModel.chordTypes, id: \.name) { t in
-                        Button(t.name) { model.answerChord(t.name) }.controlSize(.large)
+                    ForEach(EarModel.chordTypes) { t in
+                        Button(t.label) { model.answerChord(t) }.controlSize(.large)
                     }
                 }
             } else {
@@ -612,7 +645,7 @@ struct EarTrainerView: View {
             }
 
             if model.revealed {
-                Text(model.mode == .chord ? model.chordAnswer : model.sequence.map { NoteNames.name($0) }.joined(separator: " – "))
+                Text(model.mode == .chord ? model.chordAnswerLabel : model.sequence.map { NoteNames.name($0) }.joined(separator: " – "))
                     .font(.title2.bold()).foregroundStyle(.yellow)
             }
             if let f = model.feedback {
@@ -621,17 +654,17 @@ struct EarTrainerView: View {
             Spacer()
         }
         .padding(30)
-        .navigationTitle("Gehörtraining")
+        .navigationTitle(L10n.t("Ear Training", de: "Gehörtraining"))
         .onAppear { model.attach() }
-        .onDisappear { library.recordTraining(title: "Gehörtraining", seconds: model.detach()) }
+        .onDisappear { library.recordTraining(title: L10n.t("Ear Training", de: "Gehörtraining"), seconds: model.detach()) }
     }
 
     private var instruction: String {
         switch model.mode {
-        case .note: return "Hör den Ton und spiel ihn nach (C4–C5)."
-        case .interval: return "Erst C4, dann der Zielton. Spiel den Zielton."
-        case .melody: return "Drei Töne in C-Dur. Spiel sie in der richtigen Reihenfolge nach."
-        case .chord: return "Welche Akkord-Qualität hörst du?"
+        case .note: return L10n.t("Listen to the note and play it back (C4–C5).", de: "Hör den Ton und spiel ihn nach (C4–C5).")
+        case .interval: return L10n.t("First C4, then the target note. Play the target note.", de: "Erst C4, dann der Zielton. Spiel den Zielton.")
+        case .melody: return L10n.t("Three notes in C major. Play them back in order.", de: "Drei Töne in C-Dur. Spiel sie in der richtigen Reihenfolge nach.")
+        case .chord: return L10n.t("Which chord quality do you hear?", de: "Welche Akkord-Qualität hörst du?")
         }
     }
 

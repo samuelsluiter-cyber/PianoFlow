@@ -9,15 +9,15 @@ enum PianoSound: Int, CaseIterable, Identifiable {
     var id: Int { rawValue }
     var name: String {
         switch self {
-        case .grand: return "Konzertflügel"
-        case .bright: return "Heller Flügel"
+        case .grand: return L10n.t("Concert Grand", de: "Konzertflügel")
+        case .bright: return L10n.t("Bright Grand", de: "Heller Flügel")
         case .epiano: return "E-Piano (Rhodes)"
         case .epiano2: return "E-Piano (FM)"
-        case .harpsichord: return "Cembalo"
-        case .vibes: return "Vibraphon"
-        case .organ: return "Kirchenorgel"
-        case .strings: return "Streicher"
-        case .choir: return "Chor"
+        case .harpsichord: return L10n.t("Harpsichord", de: "Cembalo")
+        case .vibes: return L10n.t("Vibraphone", de: "Vibraphon")
+        case .organ: return L10n.t("Pipe Organ", de: "Kirchenorgel")
+        case .strings: return L10n.t("Strings", de: "Streicher")
+        case .choir: return L10n.t("Choir", de: "Chor")
         case .pad: return "Synth-Pad"
         }
     }
@@ -218,9 +218,9 @@ final class MicInput {
     private var diff: [Float] = []
 
     func start(completion: @escaping (Bool) -> Void) {
-        AVCaptureDevice.requestAccess(for: .audio) { granted in
+        AVCaptureDevice.requestAccess(for: .audio) { [weak self] granted in
             DispatchQueue.main.async {
-                guard granted else { completion(false); return }
+                guard let self, granted else { completion(false); return }
                 do {
                     let input = self.engine.inputNode
                     let fmt = input.outputFormat(forBus: 0)

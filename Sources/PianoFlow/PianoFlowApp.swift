@@ -106,6 +106,17 @@ struct PianoFlowApp: App {
             let url = URL(fileURLWithPath: "/tmp/pf-selftest.mid")
             try? data.write(to: url)
             if let s = try? MidiSong.load(url: url) { print("MIDI-Roundtrip OK: \(s.notes.count) Noten, \(Int(s.bpm)) BPM") }
+            let origLang = AppLocalization.shared.selection
+            AppLocalization.shared.selection = .en
+            assert(NoteNames.name(71) == "B4", "EN B4 failed: \(NoteNames.name(71))")
+            assert(NoteNames.name(61) == "C♯4", "EN C♯4 failed: \(NoteNames.name(61))")
+            assert(PracticeMode.wait.label == "Wait Mode")
+            AppLocalization.shared.selection = .de
+            assert(NoteNames.name(71) == "H4", "DE H4 failed: \(NoteNames.name(71))")
+            assert(NoteNames.name(61) == "Cis4", "DE Cis4 failed: \(NoteNames.name(61))")
+            assert(PracticeMode.wait.label == "Warte-Modus")
+            AppLocalization.shared.selection = origLang
+            print("L10n EN/DE OK")
             exit(0)
         }
     }

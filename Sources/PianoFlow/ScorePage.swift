@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import Combine
 
 // MARK: - Seitenlayout: ganzes Notenblatt in Zeilen
 
@@ -164,7 +165,7 @@ struct ScorePageView: View {
             Button { setZoom(zoom - 1.5) } label: {
                 Image(systemName: "minus.magnifyingglass").font(.title3).frame(width: 38, height: 34)
             }
-            .help("Verkleinern – mehr vom Blatt sehen (⌘ −)")
+            .help(L10n.t("Zoom out – see more of the score (⌘ −)", de: "Verkleinern – mehr vom Blatt sehen (⌘ −)"))
             .keyboardShortcut("-", modifiers: .command)
 
             Slider(value: $zoom, in: Self.minZoom...Self.maxZoom).frame(width: 120)
@@ -172,19 +173,19 @@ struct ScorePageView: View {
             Button { setZoom(zoom + 1.5) } label: {
                 Image(systemName: "plus.magnifyingglass").font(.title3).frame(width: 38, height: 34)
             }
-            .help("Vergrößern (⌘ +)")
+            .help(L10n.t("Zoom in (⌘ +)", de: "Vergrößern (⌘ +)"))
             .keyboardShortcut("+", modifiers: .command)
 
             Divider().frame(height: 26)
 
-            Toggle(isOn: $follow) { Label("Mitlaufen", systemImage: "arrow.down.forward.circle") }
+            Toggle(isOn: $follow) { Label(L10n.t("Auto-Follow", de: "Mitlaufen"), systemImage: "arrow.down.forward.circle") }
                 .toggleStyle(.button)
-                .help("Blatt scrollt automatisch zur aktuellen Stelle")
+                .help(L10n.t("Automatically scroll score to current position", de: "Blatt scrollt automatisch zur aktuellen Stelle"))
 
             Button {
                 engine.viewMode = engine.lastPlayView == .page ? .both : engine.lastPlayView
             } label: {
-                Label("Zur Spielansicht", systemImage: "rectangle.split.2x1")
+                Label(L10n.t("Back to Play View", de: "Zur Spielansicht"), systemImage: "rectangle.split.2x1")
                     .font(.subheadline.bold())
                     .padding(.horizontal, 6)
                     .frame(height: 34)
@@ -196,7 +197,8 @@ struct ScorePageView: View {
         .padding(.vertical, 8)
         .background(Capsule().fill(Color(red: 0.12, green: 0.13, blue: 0.18).opacity(0.94)).shadow(radius: 6))
         .overlay(alignment: .top) {
-            Text("Tipp: Takt anklicken = üben · über mehrere Takte ziehen = Bereich · ⇧-Klick = erweitern")
+            Text(L10n.t("Tip: click a bar to practice · drag across bars to loop a range · ⇧-click to extend",
+                        de: "Tipp: Takt anklicken = üben · über mehrere Takte ziehen = Bereich · ⇧-Klick = erweitern"))
                 .font(.caption.weight(.medium))
                 .foregroundStyle(PianoStage.sheetInk.opacity(0.6))
                 .fixedSize()
@@ -245,7 +247,9 @@ struct PageRowView: View {
                     let lo = min(s, e), hi = max(s, e)
                     if engine.isPlaying { engine.togglePlay() }
                     engine.loopBars(lo, hi)
-                    engine.showBanner(lo == hi ? "Takt \(lo + 1) ausgewählt – Start drücken" : "Takte \(lo + 1)–\(hi + 1) ausgewählt")
+                    engine.showBanner(lo == hi
+                                      ? L10n.t("Bar \(lo + 1) selected – press Start", de: "Takt \(lo + 1) ausgewählt – Start drücken")
+                                      : L10n.t("Bars \(lo + 1)–\(hi + 1) selected", de: "Takte \(lo + 1)–\(hi + 1) ausgewählt"))
                 }
         )
     }

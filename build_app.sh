@@ -19,13 +19,13 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleIdentifier</key><string>de.samuel.pianoflow</string>
   <key>CFBundleExecutable</key><string>PianoFlow</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.0</string>
-  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleShortVersionString</key><string>1.1.0</string>
+  <key>CFBundleVersion</key><string>2</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.music</string>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSMicrophoneUsageDescription</key><string>PianoFlow erkennt über das Mikrofon, welche Töne du auf einem akustischen Klavier spielst.</string>
+  <key>NSMicrophoneUsageDescription</key><string>PianoFlow uses your microphone to detect notes played on an acoustic piano.</string>
   <key>CFBundleDocumentTypes</key><array><dict>
     <key>CFBundleTypeName</key><string>MIDI</string>
     <key>CFBundleTypeRole</key><string>Viewer</string>

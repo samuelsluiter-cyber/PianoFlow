@@ -23,7 +23,7 @@ struct CatalogSong: Codable, Hashable {
         composer.replacingOccurrences(of: #"\s*\(.*\)"#, with: "", options: .regularExpression)
     }
     var licenseShort: String {
-        if license.localizedCaseInsensitiveContains("public domain") { return "Gemeinfrei" }
+        if license.localizedCaseInsensitiveContains("public domain") { return L10n.t("Public Domain", de: "Gemeinfrei") }
         if license.contains("ShareAlike") { return "CC BY-SA" }
         if license.contains("Attribution") { return "CC BY" }
         return license
@@ -66,18 +66,18 @@ final class CatalogStore: ObservableObject {
         if let existing = library.songs.first(where: { $0.sourceURL == s.midi }) { return existing.id }
         guard let url = URL(string: s.midi), url.scheme == "https",
               url.host?.hasSuffix("mutopiaproject.org") == true else {
-            failed[s.midi] = "Ungültige Quelle"
+            failed[s.midi] = L10n.t("Invalid source", de: "Ungültige Quelle")
             return nil
         }
         downloading.insert(s.midi)
         defer { downloading.remove(s.midi) }
         do {
             var req = URLRequest(url: url, timeoutInterval: 30)
-            req.setValue("PianoFlow/1.0", forHTTPHeaderField: "User-Agent")
+            req.setValue("PianoFlow/1.1", forHTTPHeaderField: "User-Agent")
             let (data, resp) = try await URLSession.shared.data(for: req)
             guard (resp as? HTTPURLResponse)?.statusCode == 200, data.count > 20,
                   data.prefix(4) == Data("MThd".utf8) else {
-                failed[s.midi] = "Download fehlgeschlagen"
+                failed[s.midi] = L10n.t("Download failed", de: "Download fehlgeschlagen")
                 return nil
             }
             let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pf-catalog", isDirectory: true)
@@ -87,14 +87,14 @@ final class CatalogStore: ObservableObject {
             try data.write(to: tmp)
             defer { try? FileManager.default.removeItem(at: tmp) }
             guard let entry = library.importFiles([tmp]).first else {
-                failed[s.midi] = "Datei nicht lesbar"
+                failed[s.midi] = L10n.t("Unreadable file", de: "Datei nicht lesbar")
                 return nil
             }
             library.markCatalog(entry, source: s.midi, license: s.license, composer: s.composerShort)
             failed[s.midi] = nil
             return entry.id
         } catch {
-            failed[s.midi] = "Keine Verbindung"
+            failed[s.midi] = L10n.t("No connection", de: "Keine Verbindung")
             return nil
         }
     }
@@ -111,7 +111,15 @@ struct CatalogView: View {
     @State private var maxMinutes = 0.0         // 0 = egal
     @State private var composer = ""
 
-    private static let levels = [(1, "Einsteiger"), (2, "Leicht"), (3, "Mittel"), (4, "Fortgeschritten"), (5, "Profi")]
+    private var levels: [(Int, String)] {
+        [
+            (1, L10n.t("Beginner", de: "Einsteiger")),
+            (2, L10n.t("Easy", de: "Leicht")),
+            (3, L10n.t("Intermediate", de: "Mittel")),
+            (4, L10n.t("Advanced", de: "Fortgeschritten")),
+            (5, L10n.t("Pro", de: "Profi"))
+        ]
+    }
 
     private var composers: [String] {
         let counts = Dictionary(grouping: store.songs, by: \.composerShort).mapValues(\.count)
@@ -134,8 +142,8 @@ struct CatalogView: View {
             header
             Divider()
             if store.songs.isEmpty {
-                ContentUnavailableView("Kein Katalog gefunden", systemImage: "music.note.list",
-                                       description: Text("Die Datei songs.json fehlt im App-Paket."))
+                ContentUnavailableView(L10n.t("No catalog found", de: "Kein Katalog gefunden"), systemImage: "music.note.list",
+                                       description: Text(L10n.t("songs.json is missing from the app bundle.", de: "Die Datei songs.json fehlt im App-Paket.")))
             } else if filtered.isEmpty {
                 ContentUnavailableView.search(text: search)
             } else {
@@ -143,40 +151,41 @@ struct CatalogView: View {
                     .listStyle(.inset)
             }
         }
-        .navigationTitle("Songs entdecken")
+        .navigationTitle(L10n.t("Discover Songs", de: "Songs entdecken"))
     }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Kostenlose Klavierstücke").font(.title2.bold())
-                Text("\(store.songs.count) Stücke · gemeinfrei oder Creative Commons · Quelle: Mutopia Project")
+                Text(L10n.t("Free Piano Pieces", de: "Kostenlose Klavierstücke")).font(.title2.bold())
+                Text(L10n.t("\(store.songs.count) pieces · Public Domain or Creative Commons · Source: Mutopia Project",
+                            de: "\(store.songs.count) Stücke · gemeinfrei oder Creative Commons · Quelle: Mutopia Project"))
                     .font(.callout).foregroundStyle(.secondary)
                 Spacer()
             }
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField("Titel, Komponist oder Stil suchen (z. B. Bach, Walzer, Menuett)", text: $search)
+                TextField(L10n.t("Search title, composer, or style (e.g., Bach, Waltz, Minuet)", de: "Titel, Komponist oder Stil suchen (z. B. Bach, Walzer, Menuett)"), text: $search)
                     .textFieldStyle(.roundedBorder)
                     .frame(maxWidth: 420)
-                Picker("Komponist", selection: $composer) {
-                    Text("Alle Komponisten").tag("")
+                Picker(L10n.t("Composer", de: "Komponist"), selection: $composer) {
+                    Text(L10n.t("All Composers", de: "Alle Komponisten")).tag("")
                     ForEach(composers, id: \.self) { Text($0).tag($0) }
                 }
                 .frame(width: 230)
-                Picker("Länge", selection: $maxMinutes) {
-                    Text("Jede Länge").tag(0.0)
-                    Text("bis 1 Min.").tag(1.0)
-                    Text("bis 2 Min.").tag(2.0)
-                    Text("bis 4 Min.").tag(4.0)
+                Picker(L10n.t("Length", de: "Länge"), selection: $maxMinutes) {
+                    Text(L10n.t("Any Length", de: "Jede Länge")).tag(0.0)
+                    Text(L10n.t("Up to 1 min", de: "bis 1 Min.")).tag(1.0)
+                    Text(L10n.t("Up to 2 min", de: "bis 2 Min.")).tag(2.0)
+                    Text(L10n.t("Up to 4 min", de: "bis 4 Min.")).tag(4.0)
                 }
                 .frame(width: 150)
             }
             HStack(spacing: 6) {
-                levelChip(0, "Alle")
-                ForEach(Self.levels, id: \.0) { levelChip($0.0, $0.1) }
+                levelChip(0, L10n.t("All", de: "Alle"))
+                ForEach(levels, id: \.0) { levelChip($0.0, $0.1) }
                 Spacer()
-                Text("\(filtered.count) Treffer").font(.caption).foregroundStyle(.secondary)
+                Text(L10n.t("\(filtered.count) results", de: "\(filtered.count) Treffer")).font(.caption).foregroundStyle(.secondary)
             }
         }
         .padding(16)
@@ -227,10 +236,10 @@ struct CatalogView: View {
             } label: {
                 Group {
                     if busy { ProgressView().controlSize(.small) }
-                    else if have != nil { Label("Üben", systemImage: "play.fill") }
-                    else { Label("Holen & üben", systemImage: "arrow.down.circle.fill") }
+                    else if have != nil { Label(L10n.t("Practice", de: "Üben"), systemImage: "play.fill") }
+                    else { Label(L10n.t("Get & Practice", de: "Holen & üben"), systemImage: "arrow.down.circle.fill") }
                 }
-                .frame(width: 120)
+                .frame(width: 130)
             }
             .buttonStyle(.borderedProminent)
             .tint(have != nil ? .green : .accentColor)
@@ -248,7 +257,9 @@ struct DifficultyDots: View {
                 Circle().fill(k <= level ? color : Color.white.opacity(0.15)).frame(width: 6, height: 6)
             }
         }
-        .help(["", "Einsteiger", "Leicht", "Mittel", "Fortgeschritten", "Profi"][min(5, max(0, level))])
+        .help(L10n.isGerman
+              ? ["", "Einsteiger", "Leicht", "Mittel", "Fortgeschritten", "Profi"][min(5, max(0, level))]
+              : ["", "Beginner", "Easy", "Intermediate", "Advanced", "Pro"][min(5, max(0, level))])
     }
     private var color: Color { level <= 2 ? .green : level == 3 ? .yellow : .orange }
 }

@@ -117,10 +117,18 @@ struct Score {
         return a
     }
 
-    /// Deutscher Notenname passend zur Schreibweise (Cis, Es, B, H …)
+    /// Sprachabhängiger Notenname passend zur Schreibweise (EN: C♯, E♭, B / DE: Cis, Es, B, H)
     static func germanName(diatonic d: Int, alter: Int) -> String {
-        let letters = ["C", "D", "E", "F", "G", "A", "H"]
         let l = ((d % 7) + 7) % 7
+        if !L10n.isGerman {
+            let letters = ["C", "D", "E", "F", "G", "A", "B"]
+            switch alter {
+            case 1: return letters[l] + "♯"
+            case -1: return letters[l] + "♭"
+            default: return letters[l]
+            }
+        }
+        let letters = ["C", "D", "E", "F", "G", "A", "H"]
         switch alter {
         case 1: return letters[l] + "is"
         case -1:

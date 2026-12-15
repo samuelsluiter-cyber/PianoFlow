@@ -45,6 +45,7 @@ PianoFlow parses any `.mid` file and engraves publication-style piano sheet musi
 - **Smart Hand Splitting:** Uses track names or pitch separation when available, and falls back to measure-wise hand-span partitioning (~1 octave per hand).
 - **Built-in Free Song Catalog:** Browse hundreds of public-domain / Creative Commons classical piano pieces from the [Mutopia Project](https://www.mutopiaproject.org), sorted by difficulty.
 - **Trainers & Progress Tracking:** Sight-reading trainer, ear training, scales & Hanon exercises, music theory, daily practice minutes, accuracy charts, streaks, and a 12-week activity heatmap.
+- **Bilingual UI (English & German):** Automatically follows your macOS language (defaulting to English) with an instant in-app switcher — including international (`B` / `B♭` / `C♯`) vs. German (`H` / `B` / `Cis`) note & chord naming.
 
 ---
 
@@ -58,7 +59,7 @@ brew install --cask samuelsluiter-cyber/tap/pianoflow
 
 ### Option 2: Direct Download
 
-1. Download **`PianoFlow-1.0.0-macOS-arm64.zip`** from [**GitHub Releases**](https://github.com/samuelsluiter-cyber/PianoFlow/releases/latest).
+1. Download **`PianoFlow-1.1.0-macOS-arm64.zip`** from [**GitHub Releases**](https://github.com/samuelsluiter-cyber/PianoFlow/releases/latest).
 2. Unzip and move **`PianoFlow.app`** to `/Applications` or `~/Applications`.
 3. Because the release build is ad-hoc signed, clear the macOS quarantine attribute once if Gatekeeper prompts:
    ```zsh

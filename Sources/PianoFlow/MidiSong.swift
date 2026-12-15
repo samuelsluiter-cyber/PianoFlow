@@ -148,8 +148,12 @@ struct MidiSong {
         case noNotes
         var errorDescription: String? {
             switch self {
-            case .cannotOpen(let s): return "MIDI-Datei konnte nicht geöffnet werden (Fehler \(s))."
-            case .noNotes: return "Die MIDI-Datei enthält keine spielbaren Noten."
+            case .cannotOpen(let s):
+                return L10n.t("Could not open MIDI file (error \(s)).",
+                              de: "MIDI-Datei konnte nicht geöffnet werden (Fehler \(s)).")
+            case .noNotes:
+                return L10n.t("The MIDI file contains no playable notes.",
+                              de: "Die MIDI-Datei enthält keine spielbaren Noten.")
             }
         }
     }

@@ -15,6 +15,7 @@ Native SwiftUI-App (macOS 14+), ohne externe Abhängigkeiten.
 - **Songs entdecken**: Katalog mit hunderten kostenlosen Klavierstücken aus dem
   [Mutopia Project](https://www.mutopiaproject.org) (gemeinfrei / Creative Commons), nach Schwierigkeit sortiert
 - Trainer für Notenlesen, Gehör, Tonleitern; Statistik, Streaks, KI-Lehrer
+- **Zweisprachig (Deutsch & Englisch):** Erkennt automatisch die macOS-Sprache mit direktem Umschalter in der App – inkl. deutscher (`H` / `B` / `Cis`) vs. internationaler (`B` / `B♭` / `C♯`) Notenschreibweise
 
 ## Bauen
 

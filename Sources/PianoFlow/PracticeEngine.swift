@@ -9,6 +9,14 @@ enum PracticeMode: String, CaseIterable, Identifiable {
     case rhythm = "Rhythmus"
     var id: String { rawValue }
     var continuous: Bool { self == .play || self == .rhythm }
+    var label: String {
+        switch self {
+        case .listen: return L10n.t("Listen", de: "Anhören")
+        case .wait: return L10n.t("Wait Mode", de: "Warte-Modus")
+        case .play: return L10n.t("Play Through", de: "Durchspielen")
+        case .rhythm: return L10n.t("Rhythm", de: "Rhythmus")
+        }
+    }
 }
 
 enum HandSelection: String, CaseIterable, Identifiable {
@@ -16,6 +24,13 @@ enum HandSelection: String, CaseIterable, Identifiable {
     case left = "Links"
     case both = "Beide"
     var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .right: return L10n.t("Right", de: "Rechts")
+        case .left: return L10n.t("Left", de: "Links")
+        case .both: return L10n.t("Both", de: "Beide")
+        }
+    }
     var hands: Set<Hand> {
         switch self {
         case .right: return [.right]
@@ -31,12 +46,26 @@ enum ViewMode: String, CaseIterable, Identifiable {
     case both = "Beides"
     case page = "Ganzes Blatt"
     var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .waterfall: return L10n.t("Waterfall", de: "Wasserfall")
+        case .sheet: return L10n.t("Sheet", de: "Noten")
+        case .both: return L10n.t("Both", de: "Beides")
+        case .page: return L10n.t("Full Score", de: "Ganzes Blatt")
+        }
+    }
 }
 
 enum HandAssign: String, CaseIterable, Identifiable {
     case auto = "Automatisch (Spuren)"
     case split = "Split-Punkt"
     var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .auto: return L10n.t("Automatic (Tracks)", de: "Automatisch (Spuren)")
+        case .split: return L10n.t("Split Point", de: "Split-Punkt")
+        }
+    }
 }
 
 enum KeyboardSize: String, CaseIterable, Identifiable {
@@ -46,6 +75,15 @@ enum KeyboardSize: String, CaseIterable, Identifiable {
     case k76 = "76 Tasten"
     case k88 = "88 Tasten"
     var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .auto: return L10n.t("Auto (Song)", de: "Auto (Song)")
+        case .k49: return L10n.t("49 Keys", de: "49 Tasten")
+        case .k61: return L10n.t("61 Keys", de: "61 Tasten")
+        case .k76: return L10n.t("76 Keys", de: "76 Tasten")
+        case .k88: return L10n.t("88 Keys", de: "88 Tasten")
+        }
+    }
 }
 
 enum NoteState { case pending, hit, missed }
@@ -431,7 +469,8 @@ final class PracticeEngine: ObservableObject {
     func loopHardestSection() {
         guard let b = hardestBar else { return }
         loopBars(b - 1, b + 1)
-        showBanner("Problemstelle: Takt \(max(1, b)) – \(min(max(song.barTimes.count, 1), b + 2))")
+        showBanner(L10n.t("Hardest spot: Bar \(max(1, b))–\(min(max(song.barTimes.count, 1), b + 2))",
+                          de: "Problemstelle: Takt \(max(1, b)) – \(min(max(song.barTimes.count, 1), b + 2))"))
     }
 
     func setSound(_ s: PianoSound) {
@@ -458,12 +497,13 @@ final class PracticeEngine: ObservableObject {
         if isRecording {
             isRecording = false
             for p in pressed { recEvents.append((recClock, p, 0, false)) }
-            showBanner("Aufnahme gestoppt – \(recordedNotes().count) Noten")
+            showBanner(L10n.t("Recording stopped – \(recordedNotes().count) notes",
+                              de: "Aufnahme gestoppt – \(recordedNotes().count) Noten"))
         } else {
             recEvents = []
             recClock = 0
             isRecording = true
-            showBanner("● Aufnahme läuft")
+            showBanner(L10n.t("● Recording", de: "● Aufnahme läuft"))
         }
     }
 
@@ -518,7 +558,7 @@ final class PracticeEngine: ObservableObject {
             checkWaitGroup()
         } else if isPlaying || waiting {
             wrongCount += 1
-            registerError(at: currentTime, label: "Falsch", pitch: Int(p))
+            registerError(at: currentTime, label: L10n.t("Wrong", de: "Falsch"), pitch: Int(p))
         }
     }
 
@@ -546,7 +586,7 @@ final class PracticeEngine: ObservableObject {
         combo += 1
         maxCombo = max(maxCombo, combo)
         passHits += 1
-        var text = "Richtig"
+        var text = L10n.t("Correct", de: "Richtig")
         var mult = 1.0
         var kind = ParticleKind.hit
         if mode.continuous {
@@ -554,11 +594,11 @@ final class PracticeEngine: ObservableObject {
             timingOffsets.append(offMs)
             let a = abs(offMs)
             if a < 45 {
-                text = "Perfekt"; mult = 1.0; kind = .perfect
+                text = L10n.t("Perfect", de: "Perfekt"); mult = 1.0; kind = .perfect
             } else if a < 110 {
-                text = offMs < 0 ? "Gut · früh" : "Gut · spät"; mult = 0.75
+                text = offMs < 0 ? L10n.t("Good · early", de: "Gut · früh") : L10n.t("Good · late", de: "Gut · spät"); mult = 0.75
             } else {
-                text = offMs < 0 ? "Zu früh" : "Zu spät"; mult = 0.5
+                text = offMs < 0 ? L10n.t("Too early", de: "Zu früh") : L10n.t("Too late", de: "Zu spät"); mult = 0.5
             }
         }
         let comboMult = 1.0 + min(Double(combo) / 10.0, 3.0)
@@ -700,7 +740,7 @@ final class PracticeEngine: ObservableObject {
                 if noteStates[i] != .pending { nextUser += 1; continue }
                 if song.notes[i].start + window < currentTime {
                     noteStates[i] = .missed
-                    registerError(at: song.notes[i].start, label: "Verpasst", pitch: Int(song.notes[i].pitch))
+                    registerError(at: song.notes[i].start, label: L10n.t("Missed", de: "Verpasst"), pitch: Int(song.notes[i].pitch))
                     nextUser += 1
                 } else { break }
             }
@@ -721,12 +761,15 @@ final class PracticeEngine: ObservableObject {
                 let acc = Double(passHits) / Double(total)
                 if acc >= 0.9 && tempo < 1.0 {
                     tempo = min(1.0, (tempo * 20 + 1).rounded() / 20)
-                    showBanner("Sauber! Tempo ↑ \(Int((tempo * 100).rounded())) %")
+                    showBanner(L10n.t("Clean! Tempo ↑ \(Int((tempo * 100).rounded()))%",
+                                      de: "Sauber! Tempo ↑ \(Int((tempo * 100).rounded())) %"))
                 } else if acc < 0.6 && tempo > 0.4 {
                     tempo = max(0.4, (tempo * 20 - 1).rounded() / 20)
-                    showBanner("Tempo ↓ \(Int((tempo * 100).rounded())) % – erst sauber, dann schnell")
+                    showBanner(L10n.t("Tempo ↓ \(Int((tempo * 100).rounded()))% – clean first, fast later",
+                                      de: "Tempo ↓ \(Int((tempo * 100).rounded())) % – erst sauber, dann schnell"))
                 } else {
-                    showBanner("Durchgang: \(Int(acc * 100)) % – nochmal")
+                    showBanner(L10n.t("Pass: \(Int(acc * 100))% – try again",
+                                      de: "Durchgang: \(Int(acc * 100)) % – nochmal"))
                 }
             }
         }
